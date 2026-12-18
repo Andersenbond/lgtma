@@ -30,14 +30,14 @@ Find the phase in the state above and follow the matching file. Read it before a
 
 1. **Design** → [planning.md](planning.md), section "Design". Ends with `plan.md`.
 2. **Review planning** → [planning.md](planning.md), section "Review manager". The
-   `lgtm-actually:review-manager` subagent writes `review-plan.md`; you never write review
+   `lgtma:review-manager` subagent writes `review-plan.md`; you never write review
    points yourself.
 3. **Confirmation** → [planning.md](planning.md), section "Confirmation". No code until the
    user confirms and `review-plan.md` says `Status: confirmed`.
 4. **Implementation** → [implementing.md](implementing.md). Log each REQ, the evidence for
    each review point and every deviation in `decisions.md` as you go, not at the end.
-5. **Review** → tell the user to run `/lgtm-actually:tour`, and after reviewing,
-   `/lgtm-actually:review-feedback`.
+5. **Review** → tell the user to run `/lgtma:tour`, and after reviewing,
+   `/lgtma:review-feedback`.
 
 If the user brings a ready spec, skip the questions in Design but still write `plan.md` in
 the template's format.

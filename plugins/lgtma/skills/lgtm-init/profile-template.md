@@ -1,5 +1,5 @@
 # ~/.lgtm/profile.md
-# LGTM, Actually review profile. Written by /lgtm-actually:lgtm-init, updated by feedback.
+# LGTM, Actually review profile. Written by /lgtma:lgtm-init, updated by feedback.
 # The review manager reads this before every plan. Edit it by hand any time.
 
 reviewer: <embedded specialist | app developer | generalist | just wants it to work | standard (setup skipped)>

@@ -28,7 +28,7 @@ Rules for `plan.md`:
 
 ## Review manager
 
-Delegate to the `lgtm-actually:review-manager` subagent with the Agent tool. It starts with
+Delegate to the `lgtma:review-manager` subagent with the Agent tool. It starts with
 a fresh context on purpose: do not summarise your own views of what should be reviewed.
 Give it only:
 

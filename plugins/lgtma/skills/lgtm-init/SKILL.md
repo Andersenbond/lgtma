@@ -33,7 +33,7 @@ the template's depths, show it, and stop.
 
 Own task → ask who is reviewing (step 3's question) and the depth per kind of part they
 expect to touch, write the profile, then tell them to start the change with
-`/lgtm-actually:lgtm <task>`; the confirmation step will refine the profile. Stop here.
+`/lgtma:lgtm <task>`; the confirmation step will refine the profile. Stop here.
 
 ## Step 2 · Design
 
@@ -97,4 +97,4 @@ folder if needed) from the template:
 Then show "What the manager learned" in 2–5 lines (for example "You review as embedded
 specialist: firmware specialist, security standard, app skim") and the profile path. Tell
 them they can edit the file or just say things like "stop giving me memory maps for
-scripts", and that `/lgtm-actually:lgtm <task>` starts a real change.
+scripts", and that `/lgtma:lgtm <task>` starts a real change.

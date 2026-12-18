@@ -49,7 +49,10 @@ leave a heading empty or delete it.
 ## Deviations
 
 Whenever you depart from `plan.md` or `review-plan.md`, append to "Deviations" before you
-continue:
+continue. Leaving out anything planned is a deviation too: a test the review plan pairs
+with a risk or review point, evidence a point asks for, or part of a requirement. Do not
+record those only under "Unsure or simplified"; that field is for doubts about what you
+did build.
 
 ```markdown
 ### DEV-nn <short title>
@@ -64,7 +67,7 @@ A deviation touches a review point when it changes code a review point covers, o
 risk no point covers (a new network path, new persisted state, a new thread, a new input).
 Then stop coding and:
 
-1. Run the `lgtm-actually:review-manager` subagent again, giving it the working folder,
+1. Run the `lgtma:review-manager` subagent again, giving it the working folder,
    the profile path and the DEV id. It updates `review-plan.md`.
 2. Show the user what changed in the plan and get confirmation, as in planning.md
    "Confirmation".
@@ -75,4 +78,4 @@ Then stop coding and:
 
 Check that every REQ in `plan.md` has a section, every RP has evidence or a reason, and
 every deviation is logged. Then tell the user the change is ready for
-`/lgtm-actually:tour`.
+`/lgtma:tour`.

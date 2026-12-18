@@ -21,12 +21,12 @@ A loop you can trial on real changes.
   and deviations to `decisions.md` as it works. A deviation that touches a review point goes
   back to the manager (instruction only; enforced in Stage 2). (CT-I-01, CT-I-02, CT-I-04,
   CT-D-01)
-- **Tour.** `/lgtm-actually:tour` has a fresh-context subagent write `tour.md`: header,
+- **Tour.** `/lgtma:tour` has a fresh-context subagent write `tour.md`: header,
   deviations, coverage, hotspots, then one walk per review point and requirement, with
   writer-disagreement flags. Markdown only. (CT-T-01…04, CT-T-07 partly, CT-T-08, CT-D-03)
-- **Feedback.** `/lgtm-actually:review-feedback`: one-tap rating per review point and an
+- **Feedback.** `/lgtma:review-feedback`: one-tap rating per review point and an
   optional short retro; updates `~/.lgtm/profile.md` and says what changed. (CT-F-01, CT-F-02)
-- **Onboarding.** `/lgtm-actually:lgtm-init`: the treat dispenser example, your own task, or
+- **Onboarding.** `/lgtma:lgtm-init`: the treat dispenser example, your own task, or
   skip; writes the first profile. (CT-O-01, CT-O-02)
 - **Packaging.** Installable from git as a Claude Code plugin marketplace.
 
