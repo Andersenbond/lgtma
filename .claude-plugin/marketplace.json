@@ -1,0 +1,14 @@
+{
+  "name": "lgtm-actually",
+  "description": "LGTM, Actually: plan the review of an AI-written change before the code exists, then read a tour of it.",
+  "owner": {
+    "name": "Andersen"
+  },
+  "plugins": [
+    {
+      "name": "lgtm-actually",
+      "source": "./plugins/lgtm-actually",
+      "description": "Review manager, evidence and deviation logging, and a fresh-context review tour for multi-file changes."
+    }
+  ]
+}
