@@ -21,7 +21,8 @@ Reviewer: <profile reviewer line, or "no profile: standard defaults">
 
 ## Review points
 
-### RP-01 <title>
+### RP-01 <plain question: what a person who never opened the code wants to know, at most 12 words>
+- In short: <technical name, a few words, for example "thread map of cancel">
 - Part: <part> · Depth: <skim/standard/specialist> · Category: <catalogue category>
 - Size: quick / medium / deep
 - Test: <paired test, or "Reviewed, no test">
@@ -61,7 +62,13 @@ Headline: ~<nn>% of expected changed lines inside at least one review point or i
 
 | Gap | Kind | Reason or proposal |
 | --- | --- | --- |
-| <area or concern> | skipped on purpose / not covered | <reason / "propose RP-nn" / "ask the reviewer"> |
+| <part of the planned change, or concern> | skipped on purpose / not covered | <reason / "propose RP-nn or a test" / "ask the reviewer"> |
+
+## Out of scope, worth considering
+
+Not part of the plan and not reviewed. Changing the design means going back to design.
+
+- <behaviour the plan does not include>: <why someone might want it> (at most three, or "None.")
 
 ## Suggested diagrams
 

@@ -42,26 +42,39 @@ It writes `review-plan.md` (with `Status: proposed`) and replies with a short su
 
 Subagents cannot ask the user questions, so you put the proposal to the user.
 
-1. Read `review-plan.md`. Show the user, compactly: parts and depth; review points per
+Talk to the user in plain words, here and in the Design questions. Name each review point
+by its plain question, with its id in brackets at most ("Can Ctrl+C ever freeze the
+program? (RP-03)"). Say depth as quick look (skim), normal check (standard) or close check
+(specialist). Leave out file, function and class names unless the user asks for them.
+
+1. Read `review-plan.md` and make its HTML view:
+   `bash "<plugin folder>/skills/lgtm/scripts/render.sh" "<working folder>/review-plan.md"`
+   (plugin folder from the state in SKILL.md). Give the user the "Open:" link it prints, as
+   the easier-to-read version. Then show the user, compactly: parts and depth; review points per
    part with size, test and evidence; points flagged "adds implementation work"; total
    size; planned coverage and the not-covered gaps; suggested diagrams; and the manager's
    "Differs from your usual plan" lines.
 2. Ask with AskUserQuestion (several questions per call when possible):
-   - per part: depth (skim / standard / specialist), current depth first;
+   - per part: depth (quick look / normal check / close check), current depth first;
    - per part: which review points to keep (multiSelect, all proposed points listed);
    - for each point that adds implementation work: keep it or drop it;
-   - for each not-covered gap: add a review point, or mark it skipped on purpose (ask for
-     the reason, or offer the obvious one).
+   - for each not-covered gap: add a review point or test, or mark it skipped on purpose
+     (ask for the reason, or offer the obvious one). A gap is about reviewing the planned
+     code; answering it never adds a requirement.
    Manager minimums marked `minimum` in the plan (for example security at standard when a
    change adds a command channel) can be dropped only after you tell the user why the
    manager kept them.
+   Show "Out of scope, worth considering" as information only, labelled "not part of this
+   change". Do not offer them as options to add. If the user asks for one anyway, that is a
+   design change: go back to Design, add the REQ and its risks to `plan.md` with the user,
+   and run the review manager again. Mention that this grows the change.
 3. Edit `review-plan.md` to match the answers: remove dropped points, add requested ones
    (pick evidence from `review-catalogue.md`), update depth, gaps, totals and coverage
-   notes. If the change to the plan is large (a new part, or a new risk), run the review
-   manager again with the user's answers instead of editing by hand.
+   notes. Edit by hand when you can; run the review manager again only for a design
+   change (a new REQ, part or risk), since each run costs a minute or two.
 4. Record the user's choices in the profile (see "Updating the profile" below).
-5. Set the status line to `Status: confirmed` and add `Confirmed: <date>`. Only now start
-   implementing.
+5. Set the status line to `Status: confirmed` and add `Confirmed: <date>`, then run the
+   render script again so the HTML view matches. Only now start implementing.
 
 ## Updating the profile
 

@@ -8,9 +8,40 @@ The log is how the reviewer learns *why*. Only you know it, and only while you w
 code, so write each entry at that moment. An entry written at the end of the session reads
 as reasoning invented afterwards.
 
-## After finishing each REQ
+## The code stays yours
 
-Append its section:
+This workflow changes what you record, not how you code.
+
+- Follow the codebase's existing structure, naming, test layout and comment style, as you
+  would without this workflow.
+- Never put REQ, RP or DEV ids, or any mention of this workflow, in code, comments, test
+  names, docstrings or commit messages. They point into `.lgtm/`, which git ignores, so for
+  anyone else they are references to nothing. Describe the behaviour instead: `# a
+  cancelled run never writes the index`, not `# REQ-02`.
+- Do not add code only to make evidence easier to show. Add a test hook only where the
+  code's own patterns already allow one (an injectable clock, a fake backend). If evidence
+  would need something extra, record it in the log as a manual check instead.
+- The link from a REQ or RP to its test lives in `decisions.md` (file and test name), not
+  in the code.
+
+## Work in log-sized steps
+
+Do not write all the code first and the log after. Work in steps of one REQ (or a few
+small REQs that share the same code), in this rhythm:
+
+1. Write or edit the code for that step.
+2. **Immediately** append to `decisions.md` with Edit: the REQ sections, the evidence for
+   any review point that code is about, and any deviation that happened. Do this before
+   touching the next step's code, even when one file serves several REQs.
+3. Then write the step's tests and run them.
+
+If you notice you have written code for several steps without logging, stop and log what
+you did now, with a note "logged late" on those entries; do not hide it. Never write the
+whole log in one write at the end.
+
+## REQ entry
+
+Append one section per REQ:
 
 ```markdown
 ### REQ-nn <one-line behaviour>
@@ -20,6 +51,7 @@ Append its section:
 - Rejected: <alternative> because <reason>
 - Unsure or simplified: <item, or none>
 - New: <symbols, each with the REQ it serves> | Reused: <symbols>
+- Tests: <file>::<test name>, ... (or "none", with the reason)
 ```
 
 - Anchors are `path/from/repo/root::Symbol` (for example
@@ -38,6 +70,7 @@ its heading in the "Evidence" section, **when you write the code it is about**:
 ```markdown
 ### RP-nn <review point title>
 - Anchors: <file>::<symbol>, ...
+- Test: <file>::<test name>, or "manual: <what was checked>"
 - <the evidence the plan asked for: allocation map rows, state list, timeout values and
   why, request flow, key storage location, ...>
 ```

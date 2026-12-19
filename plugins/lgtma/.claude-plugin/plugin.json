@@ -1,7 +1,7 @@
 {
   "name": "lgtma",
   "displayName": "LGTM, Actually",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Plans the review of an AI-written change before any code is written, has the implementer leave evidence per review point, and writes a short review tour in a fresh context.",
   "author": {
     "name": "Andersen"

@@ -1,6 +1,6 @@
 # Plan: <change name>
 
-Branch: <branch> · Date: <YYYY-MM-DD>
+Branch: <branch> · Base commit: <sha from "Base commit" in the state> · Date: <YYYY-MM-DD>
 
 <One or two sentences: what the change does, for whom.>
 
