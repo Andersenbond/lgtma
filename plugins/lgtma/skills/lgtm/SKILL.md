@@ -1,6 +1,7 @@
 ---
 name: lgtm
 description: LGTM, Actually conventions for planning and implementing a multi-file change so its review is planned before any code is written. Use when planning or implementing a feature that touches several files, when the user asks for a reviewable or "LGTM" change, or when .lgtm/<branch>/plan.md exists for the current branch.
+allowed-tools: Bash(bash *scripts/paths.sh*), Bash(bash *scripts/render.sh*)
 argument-hint: "[what to build]"
 ---
 
@@ -22,7 +23,13 @@ files to support this workflow. If `.lgtm/` is not ignored by git, add the line 
 `.git/info/exclude` (not to `.gitignore`), and tell the user.
 
 If the branch is `main` or `master` and no work has started, suggest creating a feature
-branch first: the files are kept per branch.
+branch first: the files are kept per branch. In the question, name the repository from the
+state above (for example "Create a feature branch in `docsearch` first?") and say the
+branch is for the user's project; this plugin's own folder never changes. Staying on main
+is a fine answer. The state above was taken when this skill
+started: after creating or switching a branch, run
+`bash "${CLAUDE_SKILL_DIR}/scripts/paths.sh"` again and use the working folder it prints.
+Never write files before you know the final branch.
 
 ## Phases
 
