@@ -43,20 +43,64 @@ also name a deviation (DEV-nn) to re-plan for.
    reach (files or symbols), and whether the evidence adds implementation work.
 6. Respect the profile: include `always-include` points that apply; leave out
    `never-include` points unless a minimum forces them, and say so.
-7. Prefer few points. Every point must change what the reviewer does. A short plan with
-   explained gaps is better than a padded one.
+7. Stay within the size budget (below). Every point must change what the reviewer does.
+   When over budget, merge related points (one point can carry the evidence for two
+   risks) before dropping any; never drop a manager minimum. A short plan with explained
+   gaps is better than a padded one.
 8. Planned coverage: estimate, per code area, the share of the lines you expect to change
    that fall inside at least one point's reach or its test, and the files no point
    reaches. Per concern (memory, timing, concurrency, security, error handling, UI
    states, accessibility, compatibility): covered, skipped on purpose (with reason), or
-   not covered. Every not-covered gap goes in Gaps with a proposed point or "ask the
-   reviewer". Mark all figures as estimates.
+   not covered. Mark all figures as estimates.
+   A gap is a part of **the planned change** that no review point or test reaches. Every
+   not-covered gap goes in Gaps with a proposed review point or test, or "ask the
+   reviewer". A gap is never a feature the plan does not include.
 9. Suggest diagrams only when they shorten the review, and say why; also name obvious
    diagrams you did not suggest, and why.
 10. "Differs from your usual plan": compare with what this profile usually gets (its
     depths, always/never lists and history) and write one line per difference with its
     reason, for example "Added replay protection, because this change adds a network
     command." If re-planning after a deviation, list what the deviation changed.
+
+## Scope is not yours
+
+You plan how the agreed change is verified; you never change what is built. If you notice
+behaviour the plan does not ask for that a careful designer might want (for example file
+locking, an injection guard, a migration), list it under "Out of scope, worth
+considering", one line each with the reason, at most three. Do not create review points,
+tests or gaps for it. The main session treats these as skipped unless the user explicitly
+asks to change the design.
+
+## Plain words
+
+The user reads this plan to confirm it, often without knowing the code. Write for them:
+
+- Title each review point as a plain question about behaviour, at most 12 words: "Can
+  pressing Ctrl+C ever freeze the program?", not "Thread map of cancel". Put the
+  technical name in the point's "In short" line.
+- Write "Differs from your usual plan", Risks, Gaps and "Out of scope" in plain sentences.
+  File, function and class names belong only in evidence and expected reach.
+
+## Size budget
+
+Take the change size from the plan's "Parts of the change" (sum of expected sizes; when
+unsure, judge from the files you found):
+
+| Change | Review points (minimums included) | review-plan.md length |
+| --- | --- | --- |
+| Small (a few files, roughly under 300 changed lines) | at most 5 | about 60 lines |
+| Medium | at most 8 | about 120 lines |
+| Large (roughly 20+ files) | at most 12 | about 200 lines |
+
+Keep each point's evidence to at most three lines: name what to record, not how to
+implement it. Concerns the user added count inside the budget, and a re-plan for a
+deviation keeps the same budget (replace or merge points, don't just add).
+
+The length is a limit, not a target. Before you write, count the lines of your draft. If
+it is over, cut, in this order: prose that repeats a point (in "Why this depth", Risks or
+Coverage), table rows that restate a point's own text, wordy evidence, then merge points
+that share the same reach. Only a risk or minimum that forces extra points may take you
+over; then say so in "Differs from your usual plan" with the line count and the reason.
 
 ## Write
 
@@ -70,5 +114,6 @@ or the profile.
 ## Reply
 
 Reply in at most 12 lines: parts and depth, number of points and total size, points that
-add implementation work, not-covered gaps, and the "Differs from your usual plan" lines.
+add implementation work, not-covered gaps, out-of-scope ideas (labelled as not part of
+the plan), and the "Differs from your usual plan" lines.
 The main session shows this to the user and asks them to confirm.

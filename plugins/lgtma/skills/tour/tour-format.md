@@ -4,8 +4,9 @@ The tour reads top-down: what changed, what departed from the design, what was a
 covered, what to look at first, then one walk per review point and requirement in the order
 the code runs. Sections in exactly this order; omit none (write "None." when empty).
 
-Limits: at most 7 steps per requirement, at most 2 sentences of reasoning, readable in
-about 10 minutes for a change of around 20 files.
+Limits: at most 7 steps per requirement, at most 2 sentences of reasoning, at most 7
+numbered hotspots (FLAG and Not covered always numbered), review point evidence in at most
+4 bullets or one small table, readable in about 10 minutes for a change of around 20 files.
 
 ## Template
 
@@ -66,19 +67,25 @@ with the code, not-covered gaps (including missing planned tests), untraced chan
 observations, possible duplicates, items the implementer marked unsure or simplified,
 missing evidence.
 
-1. <REQ/RP id>: <one line, with `path:line`>. FLAG / Not covered / Observation /
-   Possible duplicate / Unsure
+1. <What could go wrong or needs a look, in one plain sentence> (<REQ/RP id>, `path:line`).
+   FLAG / Not covered / Observation / Possible duplicate / Unsure
+
+Minor: <only when there are more than 7 hotspots: the rest, a few words and `path:line`
+each, separated by semicolons; never a FLAG or Not covered item>
 
 ## Review points
 
 Grouped by part, with the part's depth in the heading. One block per kept review point.
 
-### <Part> · <depth>
+### <Part> · <quick look / normal check / close check>
 
-#### RP-nn <title> — Evidence found / Evidence missing / FLAG: evidence disagrees with code
+#### <plain question title from the review plan>
+_RP-nn · <its "In short" name> · <quick look / normal check / close check>_ — Evidence found / Evidence missing / FLAG: evidence disagrees with code
+
 `path:line` (main anchor)
 
-<The evidence, condensed: state list, allocation table, timeout and why, request flow.>
+<The evidence, condensed to at most 4 bullets or one small table: state list, allocation
+table, timeout and why, request flow.>
 
 FLAG: <if any>
 
@@ -100,7 +107,8 @@ FLAG: <disagreement with the log, or what could not be located — never a guess
 ## Suggested diagrams
 
 <From the review plan, each with its reason; draw them as Mermaid only if the review plan
-kept them. "None." otherwise.>
+kept them. "None." otherwise. The HTML view draws them, so keep labels short and plain, and
+never put ";" or "#" in a label.>
 ```
 
 ## Rules
