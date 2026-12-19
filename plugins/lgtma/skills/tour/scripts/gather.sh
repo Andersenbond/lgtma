@@ -31,11 +31,26 @@ fi
 
 fork=$(git merge-base "$base" HEAD 2>/dev/null)
 [ -z "$fork" ] && fork=$base
+how="merge-base with $base"
+
+# The commit the change started from. plan.md records it ("Base commit: <sha>"). Without
+# it, on the base branch itself (merge-base is HEAD, so committed work would vanish from
+# the diff), use the last commit made before plan.md was written.
+planned=$(sed -n 's/.*Base commit: *`\{0,1\}\([0-9a-f]\{7,40\}\).*/\1/p' "$work/plan.md" | head -1)
+if [ -n "$planned" ] && git rev-parse --verify -q "$planned^{commit}" >/dev/null; then
+  fork=$(git rev-parse "$planned"); how="from plan.md"
+elif [ "$(git rev-parse "$fork" 2>/dev/null)" = "$(git rev-parse HEAD 2>/dev/null)" ]; then
+  t=$(date -r "$work/plan.md" +%s 2>/dev/null)
+  c=$([ -n "$t" ] && git rev-list -1 --before="$t" HEAD 2>/dev/null)
+  if [ -n "$c" ] && [ "$c" != "$fork" ]; then
+    fork=$c; how="last commit before plan.md was written (no Base commit in plan.md)"
+  fi
+fi
 
 echo "- Repository: $top"
 echo "- Branch: $branch"
 echo "- Working folder: $work"
-echo "- Base: $base (fork point $(git rev-parse --short "$fork" 2>/dev/null))"
+echo "- Base: $base, diff from $(git rev-parse --short "$fork" 2>/dev/null) ($how)"
 echo "- Diff command for the writer: git diff $fork -- <file>   (includes uncommitted changes)"
 echo "- Decision log: $work/decisions.md ($( [ -f "$work/decisions.md" ] && echo exists || echo MISSING))"
 echo "- Existing tour: $( [ -f "$work/tour.md" ] && echo "yes, will be regenerated" || echo no)"

@@ -1,6 +1,7 @@
 ---
 name: review-feedback
 description: Give feedback on an LGTM, Actually review. One-tap rating per review point, an optional short retro, and an update to the review profile.
+allowed-tools: Bash(bash *scripts/paths.sh*)
 disable-model-invocation: true
 argument-hint: "[retro]"
 ---
@@ -20,10 +21,11 @@ review plan for this branch, skip the ratings and go straight to the retro.
 ## 1 · One tap per point
 
 Unless the arguments say `retro`, rate each kept review point (RP-nn) of the confirmed
-review plan with AskUserQuestion, four points per call. For each: the point's title and
-part as the question, options Useful / Noise / Missing something. The user can type a note
-through "Other". Mention flags from the tour next to the point they belong to, so the user
-remembers what it said.
+review plan with AskUserQuestion, four points per call. For each: the point's plain
+question title as the question, with its id in brackets, options Useful / Noise / Missing
+something. The user can type a note through "Other". Mention flags from the tour next to
+the point they belong to, in one plain sentence, so the user remembers what it said. Leave
+out file, function and class names.
 
 ## 2 · Retro (optional)
 
@@ -37,7 +39,7 @@ what was missing.
 Change `~/.lgtm/profile.md` only, never general memory:
 
 - Each rating → `feedback:` under useful / noise / missing-something, as
-  `<date> <branch>: <point> - <note>`.
+  `<date> <change>: <point> - <note>`, where `<change>` is a short slug of the `# Plan:` title in plan.md (the branch name alone is ambiguous when work happens on main).
 - A point rated noise twice or more across reviews at the same depth and kind of part, or
   called noise in the retro → propose a `rules:` or `never-include:` line, or a lower
   depth for that kind of part; apply it only if the user agrees.

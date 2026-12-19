@@ -1,6 +1,7 @@
 ---
 name: lgtm-init
 description: LGTM, Actually onboarding. Walks the user through a built-in example (a dog treat dispenser) or their own task and writes their first review profile.
+allowed-tools: Bash(bash *scripts/paths.sh*)
 disable-model-invocation: true
 ---
 

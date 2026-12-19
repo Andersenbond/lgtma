@@ -41,6 +41,7 @@ if git check-ignore -q "$top/.lgtm/x" 2>/dev/null; then excluded="yes"; fi
 
 echo "- Repository: $top"
 echo "- Branch: $branch"
+echo "- Base commit (HEAD now, record it in plan.md): $(git rev-parse --short HEAD 2>/dev/null || echo none)"
 echo "- Working folder: $work"
 echo "- plan.md: $(state plan.md) · review-plan.md: $(state review-plan.md) (Status: $status) · decisions.md: $(state decisions.md) · tour.md: $(state tour.md)"
 echo "- Phase: $phase"
