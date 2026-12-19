@@ -24,6 +24,11 @@ For local development: `claude --plugin-dir ./plugins/lgtma`.
 
 Needs `git` and `bash` (Git Bash on Windows, which Claude Code already uses).
 
+
+## Example
+
+See [docs/example](docs/example/) for one real run: plan, review plan, decision log and tour, with HTML pages. Demo apps and the run history per plugin version live in the separate `lgtma_demos` repository.
+
 ## Use
 
 | Step | Command | What happens |
@@ -48,6 +53,7 @@ production code nor `.gitignore` changes):
 | `review-plan.md` | Review manager, confirmed by you | Depth per part, tests, review points with evidence and size, planned coverage, gaps |
 | `decisions.md` | Implementer, while coding | Anchors (`file::symbol`), approach, rejected options, evidence per point, deviations |
 | `tour.md` | Tour writer, fresh context | The report you open before the diff |
+| `tour.html`, `review-plan.html` | Render script | The same documents as a styled page with drawn diagrams; open the link the tour or the confirmation step gives you (drawing needs internet) |
 
 Per reviewer: `~/.lgtm/profile.md`.
 

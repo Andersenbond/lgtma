@@ -70,12 +70,17 @@ already chosen in the review plan.
 ## Limits
 
 - At most 7 steps per requirement and 2 sentences of reasoning.
+- At most 7 numbered hotspots. Every FLAG and Not covered item is numbered, even past 7;
+  everything else past 7 goes in one "Minor" list, a few words each.
+- Each review point's evidence in at most 4 bullets or one small table.
 - The whole tour readable in about 10 minutes for a change of around 20 files: cut words,
   not flags.
 - The tour is a reading guide, not proof of correctness; say so in one line at the top.
 
 ## Output
 
-Write only `<working folder>/tour.md`. Do not edit source files or any other file. Then
-reply with, in this order: the Hotspots section, the tour's path, and the line "After your
+Write only `<working folder>/tour.md`, then run the render script the task names, which
+writes `tour.html` next to it. Do not edit source files or any other file. Then reply with,
+in this order: the Hotspots section, the tour's path, the "Open:" link the render script
+printed (the page is easier to read and draws the diagrams), and the line "After your
 review, run /lgtma:review-feedback to rate the review points."

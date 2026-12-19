@@ -43,7 +43,7 @@ located, not measured; no mechanical check report; nothing forces the implemente
   enforced only after `review-plan.md` says `Status: confirmed`; honours `stop_hook_active`.
   (CT-I-03)
 - Deviation touching a review point blocks until the manager has re-planned. (CT-D-02)
-- `.lgtm/config.yml`: base branch, format, limits; HTML output. (CT-T-07)
+- `.lgtm/config.yml`: base branch, format, limits. (CT-T-07) An offline HTML view (bundled libraries) could follow the Stage 1 view, which needs internet for drawing.
 
 ## Stage 3 — Smarter review
 
