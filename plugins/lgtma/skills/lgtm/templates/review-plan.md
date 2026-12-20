@@ -1,29 +1,45 @@
 # Review plan: <change name>
 
 Status: proposed
-Reviewer: <profile reviewer line, or "no profile: standard defaults">
+Reviewer: <profile reviewer line, or "no profile: normal defaults">
 
 ## Differs from your usual plan
 
-- <Added/Dropped/Raised/Lowered X, because Y. One line each; "Nothing: matches your profile." if so.>
+- <Raised/Lowered/Turned off/Added X, because Y. One line each; "Nothing: matches your profile." if so.>
 
-## Parts and depth
+## Kinds of risk
 
-| Part | Depth | Why this depth |
+| Kind | Level | This change | Why off / note | Minimum |
+| --- | --- | --- | --- | --- |
+| <kind from the catalogue> | off / quick look / normal / close | <one plain sentence on what this kind means for this change; empty when off> | <required when off; otherwise a profile or raise note, or empty> | <rule, or empty> |
+| Your concern: <short name> | normal | <the user's concern in plain words> | | |
+
+<One row per core kind, in the catalogue's order, plus extra kinds the change touches and
+one row per review concern from plan.md.>
+
+## Parts (worked out)
+
+Each part takes the highest level of any review point that reaches it. Shown on the full
+page only; the user sets levels per kind of risk above.
+
+| Part | Level | From |
 | --- | --- | --- |
-| <part from plan.md> | skim / standard / specialist | <profile default, raised by risk X, minimum, ...> |
+| <part from plan.md> | <level> | <RP ids> |
 
 ## Risks
 
-| Risk | REQ | Test | Review point |
-| --- | --- | --- | --- |
-| <from plan.md> | REQ-nn | <test that would fail, or "none: needs judgement"> | RP-nn, or "none: the test covers it" |
+| Risk | Kind | REQ | Test | Review point |
+| --- | --- | --- | --- | --- |
+| <from plan.md> | <kind> | REQ-nn | <test that would fail, or "none: needs judgement"> | RP-nn, or "none: the test covers it" |
 
 ## Review points
 
+<RP-01 is requirement coverage. The rest follow the order of the Kinds of risk table.>
+
 ### RP-01 <plain question: what a person who never opened the code wants to know, at most 12 words>
 - In short: <technical name, a few words, for example "thread map of cancel">
-- Part: <part> · Depth: <skim/standard/specialist> · Category: <catalogue category>
+- Kind: <main kind> (also: <other kinds, or omit>) · Level: <its kind's level> · Category: <catalogue category>
+- Parts: <parts this point reaches>
 - Size: quick / medium / deep
 - Test: <paired test, or "Reviewed, no test">
 - Evidence the implementer records: <specific evidence>
@@ -34,6 +50,7 @@ Reviewer: <profile reviewer line, or "no profile: standard defaults">
 ## Totals
 
 - Review points: <n> · paired with a test: <n> · adding implementation work: <n>
+- Close checks: <n kinds at close> · kinds off: <n>
 - Total review size: <quick / medium / deep> (<n> quick, <n> medium, <n> deep)
 
 ## Planned coverage (estimate, before any code)
@@ -47,22 +64,11 @@ Headline: ~<nn>% of expected changed lines inside at least one review point or i
 | --- | --- | --- |
 | <area> | ~<nn>% | <files, or —> |
 
-| Concern | State | Points or reason |
-| --- | --- | --- |
-| Memory | covered / skipped on purpose / not covered | <RP ids or reason> |
-| Timing | | |
-| Concurrency | | |
-| Security | | |
-| Error handling | | |
-| UI states | | |
-| Accessibility | | |
-| Compatibility | | |
-
 ## Gaps
 
-| Gap | Kind | Reason or proposal |
-| --- | --- | --- |
-| <part of the planned change, or concern> | skipped on purpose / not covered | <reason / "propose RP-nn or a test" / "ask the reviewer"> |
+| Gap | Kind of risk | State | Reason or proposal |
+| --- | --- | --- | --- |
+| <part of the planned change> | <kind, or —> | skipped on purpose / not covered | <reason / "propose RP-nn or a test" / "ask the reviewer"> |
 
 ## Out of scope, worth considering
 

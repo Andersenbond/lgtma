@@ -64,7 +64,7 @@ first and follow it exactly.
     files). Where the review plan gives no per-area figure, write `—`. Never present the
     estimate as measured.
 
-The tour's content does not change with the reviewer's profile: depth and points were
+The tour's content does not change with the reviewer's profile: levels and points were
 already chosen in the review plan.
 
 ## Limits

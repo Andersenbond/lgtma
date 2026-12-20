@@ -24,7 +24,9 @@ Rules for `plan.md`:
   ones at the end.
 - Each REQ has a one-line behaviour and an acceptance note someone could check.
 - Every risk names the REQ it belongs to and what would go wrong, in plain words.
-- Keep it short. This is the agreement, not the implementation plan.
+- Keep it short. This is the agreement, not the implementation plan. If the user's own
+  skills make an implementation plan or architecture sketch, they still do; `plan.md` sits
+  beside it and does not replace it.
 
 ## Review manager
 
@@ -43,51 +45,91 @@ It writes `review-plan.md` (with `Status: proposed`) and replies with a short su
 Subagents cannot ask the user questions, so you put the proposal to the user.
 
 Talk to the user in plain words, here and in the Design questions. Name each review point
-by its plain question, with its id in brackets at most ("Can Ctrl+C ever freeze the
-program? (RP-03)"). Say depth as quick look (skim), normal check (standard) or close check
-(specialist). Leave out file, function and class names unless the user asks for them.
+by its plain question, with its number ("3 Can Ctrl+C ever freeze the program?"); the
+number is its RP number. Say levels as off, quick look, normal or close. Leave out file,
+function and class names unless the user asks for them. No time estimates.
 
 1. Read `review-plan.md` and make its HTML view:
    `bash "<plugin folder>/skills/lgtm/scripts/render.sh" "<working folder>/review-plan.md"`
-   (plugin folder from the state in SKILL.md). Give the user the "Open:" link it prints, as
-   the easier-to-read version. Then show the user, compactly: parts and depth; review points per
-   part with size, test and evidence; points flagged "adds implementation work"; total
-   size; planned coverage and the not-covered gaps; suggested diagrams; and the manager's
-   "Differs from your usual plan" lines.
-2. Ask with AskUserQuestion (several questions per call when possible):
-   - per part: depth (quick look / normal check / close check), current depth first;
-   - per part: which review points to keep (multiSelect, all proposed points listed);
-   - for each point that adds implementation work: keep it or drop it;
-   - for each not-covered gap: add a review point or test, or mark it skipped on purpose
-     (ask for the reason, or offer the obvious one). A gap is about reviewing the planned
-     code; answering it never adds a requirement.
-   Manager minimums marked `minimum` in the plan (for example security at standard when a
-   change adds a command channel) can be dropped only after you tell the user why the
-   manager kept them.
-   Show "Out of scope, worth considering" as information only, labelled "not part of this
-   change". Do not offer them as options to add. If the user asks for one anyway, that is a
-   design change: go back to Design, add the REQ and its risks to `plan.md` with the user,
-   and run the review manager again. Mention that this grows the change.
-3. Edit `review-plan.md` to match the answers: remove dropped points, add requested ones
-   (pick evidence from `review-catalogue.md`), update depth, gaps, totals and coverage
-   notes. Edit by hand when you can; run the review manager again only for a design
-   change (a new REQ, part or risk), since each run costs a minute or two.
-4. Record the user's choices in the profile (see "Updating the profile" below).
-5. Set the status line to `Status: confirmed` and add `Confirmed: <date>`, then run the
+   (plugin folder from the state in SKILL.md).
+2. Show the plan as this text, built from the plan alone (one line per kind of risk, in
+   the plan's order; questions indented under their kind; bars: `■■■` close, `■■□`
+   normal, `■□□` quick look, `□□□` off):
+
+   ```text
+   Review plan: <change name>
+   <n> questions · <n> close checks · <n> backed by a test · <n> gaps
+   Full page: <the "Open:" link>
+
+   <Kind>  ■■■ close   (<profile or raise note, if any>)
+      <n> <plain question>            [judgement only, when it has no test]
+   <Kind>  ■■□ normal  minimum: <rule in a few words>
+      <n> <plain question>
+   <Kind>  ■■□ normal  (checked inside other questions)
+   <Kind>  □□□ off     <why off>
+   Your concern  ■■□ normal
+      <n> <plain question>
+
+   Always checked: every requirement has code and a test that proves it.
+   Adds implementation work: <questions, or omit the line>
+
+   Gaps (skipped on purpose unless you say otherwise)
+      1 <gap>
+      2 <gap>
+
+   Not part of this change: <out-of-scope ideas, or omit the line>
+   <"Differs from your usual plan" lines, one each, or omit>
+
+   Reply "ok" to confirm, or say what to change, for example:
+      data safety normal, drop 9, test 2
+   ```
+
+   The question count includes requirement coverage; "close checks" counts kinds at close.
+3. Read the reply. The user can write, in any order and with commas:
+   - `ok`: confirm as proposed;
+   - `<kind> off|quick|normal|close`: change a kind's level;
+   - `drop <n>` / `keep <n>`: remove or restore a question;
+   - `test <gap>` / `skip <gap>`: add a test for a gap, or skip it on purpose (ask for the
+     reason only if none is obvious). Unanswered gaps count as skipped on purpose. A gap is
+     about reviewing the planned code; answering it never adds a requirement;
+   - `also check <text>`: a new "Your concern" row with a question for it.
+   If anything is unclear, ask once in plain words.
+   Manager minimums (the Minimum column) can be lowered or turned off only after you tell
+   the user, in one line, why the manager kept them, and they say yes again.
+   "Not part of this change" is information only. If the user asks for one anyway, that is
+   a design change: go back to Design, add the REQ and its risks to `plan.md` with the
+   user, and run the review manager again. Mention that this grows the change.
+4. Edit `review-plan.md` to match:
+   - a level change: update the kind's row and the Level of its points; raising a kind
+     adds the evidence its new level asks for (from `review-catalogue.md`), lowering
+     trims it;
+   - off to a level: add a question for that kind from the catalogue, made concrete for
+     this change; a level to off: remove its points and give the reason in its row;
+   - dropped and added questions, gaps, totals and the worked-out Parts table.
+   Edit by hand when you can; run the review manager again only for a design change (a
+   new REQ, part or risk), since each run costs a minute or two.
+5. Answer in a few lines: what changed (one line each, with what it does, for example
+   "At once: normal → close (more evidence recorded; the tour looks closely)"), the new
+   totals, and each profile change (see below).
+6. Set the status line to `Status: confirmed` and add `Confirmed: <date>`, then run the
    render script again so the HTML view matches. Only now start implementing.
 
 ## Updating the profile
 
 The profile at `~/.lgtm/profile.md` is the reviewer's, not general memory. When the user
-adds or drops a point or changes a depth, update it:
+changes a level, or adds or drops a question, update it:
 
-- A depth change for a part type → `depth:`.
-- A point added that the manager did not propose → `always-include:` if the user says it
-  applies generally, otherwise a dated line under `history:`.
-- A point dropped → `history:`; move it to `never-include:` only when the user says so
+- A level change for a kind → `levels:` only when the user says it applies generally
+  ("always give me data safety at close"); otherwise a dated line under `history:`.
+- A question added that the manager did not propose → `always-include:` if the user says
+  it applies generally, otherwise a dated line under `history:`.
+- A question dropped → `history:`; move it to `never-include:` only when the user says so
   ("never give me X for scripts").
 - If the profile is missing, create it from `skills/lgtm-init/profile-template.md` in the
-  plugin folder (named in the skill's current state) with standard depth.
+  plugin folder (named in the skill's current state) with the template's levels.
+- If the profile has the older `depth:` per kind of part and no `levels:`, add `levels:`
+  from the template and keep `depth:` untouched; tell the user once that
+  `/lgtma:lgtm-init` can set the levels properly.
 
 Then tell the user each change in one line, for example
-"Profile: firmware depth now specialist".
+"Profile: data safety now starts at close".

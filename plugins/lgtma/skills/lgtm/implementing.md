@@ -10,10 +10,16 @@ as reasoning invented afterwards.
 
 ## The code stays yours
 
-This workflow changes what you record, not how you code.
+This workflow changes what you record, not how you code. It adds no coding rules of its
+own, so it never replaces the ones already in place.
 
-- Follow the codebase's existing structure, naming, test layout and comment style, as you
-  would without this workflow.
+- How the code is written is decided by whatever already governs it: the user's
+  `CLAUDE.md`, their other skills and plugins (a test-first skill, a minimalism or cleanup
+  skill, an architecture or plan-then-execute skill), and the codebase itself. Keep
+  following them exactly as you would without this workflow, including the order of work
+  they set and any review or cleanup pass they run. If one of them changes the code after
+  you logged a step, update that step's log entry.
+- Follow the codebase's existing structure, naming, test layout and comment style.
 - Never put REQ, RP or DEV ids, or any mention of this workflow, in code, comments, test
   names, docstrings or commit messages. They point into `.lgtm/`, which git ignores, so for
   anyone else they are references to nothing. Describe the behaviour instead: `# a
@@ -29,11 +35,11 @@ This workflow changes what you record, not how you code.
 Do not write all the code first and the log after. Work in steps of one REQ (or a few
 small REQs that share the same code), in this rhythm:
 
-1. Write or edit the code for that step.
+1. Do the step's work the way you normally would: code and tests in whatever order your
+   usual practice or the user's other skills set (tests first is fine).
 2. **Immediately** append to `decisions.md` with Edit: the REQ sections, the evidence for
    any review point that code is about, and any deviation that happened. Do this before
-   touching the next step's code, even when one file serves several REQs.
-3. Then write the step's tests and run them.
+   starting the next step, even when one file serves several REQs.
 
 If you notice you have written code for several steps without logging, stop and log what
 you did now, with a note "logged late" on those entries; do not hide it. Never write the
@@ -102,8 +108,10 @@ Then stop coding and:
 
 1. Run the `lgtma:review-manager` subagent again, giving it the working folder,
    the profile path and the DEV id. It updates `review-plan.md`.
-2. Show the user what changed in the plan and get confirmation, as in planning.md
-   "Confirmation".
+2. Show the user what changed: the DEV entry in plain words (plan said, did instead,
+   why), then the manager's list of differences (↑ ↓ + ~ −), with question numbers. Ask
+   them to reply "ok", "undo" (follow the plan instead), or what to change, using the
+   reply words of planning.md "Confirmation".
 3. Record under the DEV entry: `Handled: <what the manager changed>`.
 4. Then continue.
 

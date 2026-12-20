@@ -39,10 +39,10 @@ what was missing.
 Change `~/.lgtm/profile.md` only, never general memory:
 
 - Each rating → `feedback:` under useful / noise / missing-something, as
-  `<date> <change>: <point> - <note>`, where `<change>` is a short slug of the `# Plan:` title in plan.md (the branch name alone is ambiguous when work happens on main).
-- A point rated noise twice or more across reviews at the same depth and kind of part, or
-  called noise in the retro → propose a `rules:` or `never-include:` line, or a lower
-  depth for that kind of part; apply it only if the user agrees.
+  `<date> <change>: <point> (<kind>, <level>) - <note>`, where `<change>` is a short slug of the `# Plan:` title in plan.md (the branch name alone is ambiguous when work happens on main).
+- A point rated noise twice or more across reviews for the same kind of risk at the same
+  level, or called noise in the retro → propose a `rules:` or `never-include:` line, or a
+  lower starting level for that kind in `levels:`; apply it only if the user agrees.
 - Something missing → propose an `always-include:` entry or a `concerns:` question; apply
   it only if the user agrees.
 - A plain instruction from the user ("stop giving me memory maps for scripts") → add it to

@@ -36,13 +36,12 @@ Planned (estimate from the review plan): ~<nn>% overall.
 | --- | --- | --- | --- |
 | <area> | ~<nn>% or — | <all / partly / none of its points> | <files> |
 
-Concerns: the eight standard concerns (memory, timing, concurrency, security, error
-handling, UI states, accessibility, compatibility) as the review plan states them, plus any
-review concern from `plan.md`.
+Kinds of risk: every row of the review plan's "Kinds of risk" table, with its level. A kind
+that was off says so and why: it was not checked.
 
-| Concern | State |
-| --- | --- |
-| <concern> | covered (RP-nn) / skipped on purpose: <reason> / not covered — look here |
+| Kind of risk | Level | State |
+| --- | --- | --- |
+| <kind> | <off / quick look / normal / close> | covered (RP-nn) / off: <reason>, not checked / not covered — look here |
 
 Risks: every risk from `plan.md`, with what the review plan said would check it and
 whether that exists.
@@ -75,9 +74,10 @@ each, separated by semicolons; never a FLAG or Not covered item>
 
 ## Review points
 
-Grouped by part, with the part's depth in the heading. One block per kept review point.
+Grouped by kind of risk, in the review plan's order, with the kind's level in the heading.
+One block per kept review point.
 
-### <Part> · <quick look / normal check / close check>
+### <Kind of risk> · <quick look / normal check / close check>
 
 #### <plain question title from the review plan>
 _RP-nn · <its "In short" name> · <quick look / normal check / close check>_ — Evidence found / Evidence missing / FLAG: evidence disagrees with code

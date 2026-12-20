@@ -27,14 +27,17 @@ Ask (AskUserQuestion) for a starting point:
 - **Treat dispenser example** (recommended): about 5 minutes; shows how the review changes
   between firmware, security and UI.
 - **Use my own task**: same steps on real work.
-- **Skip setup**: standard-depth profile, shaped by feedback over time.
+- **Skip setup**: normal levels, shaped by feedback over time.
 
 Skip → write the profile from the template with `reviewer: standard (setup skipped)` and
-the template's depths, show it, and stop.
+the template's levels, show it, and stop.
 
-Own task → ask who is reviewing (step 3's question) and the depth per kind of part they
-expect to touch, write the profile, then tell them to start the change with
-`/lgtma:lgtm <task>`; the confirmation step will refine the profile. Stop here.
+Own task → ask who is reviewing (step 3's question), take that preset's levels from the
+profile template's "Presets" comment, and show them one line per kind of risk with level
+bars (`■■■` close, `■■□` normal, `■□□` quick look, `□□□` off). Ask them to reply "ok" or
+with changes ("data safety close, memory off"). Write the profile, then tell them to start
+the change with `/lgtma:lgtm <task>`; the confirmation step will refine the profile. Stop
+here.
 
 ## Step 2 · Design
 
@@ -47,9 +50,10 @@ say so only if asked.
 
 ## Step 3 · Review manager
 
-Explain in one line: a review manager, in a fresh context and before any code, splits the
-change into parts, sets a depth per part, and pairs each review point with a test or with
-evidence the implementer must leave.
+Explain in one line: a review manager, in a fresh context and before any code, sets how
+closely each kind of risk is checked, and pairs each review point with a test or with
+evidence the implementer must leave. (This short example shows it per part of the
+dispenser; real plans set it per kind of risk.)
 
 1. Ask who is reviewing: Embedded specialist / App developer / Generalist / I just want it
    to work.
@@ -86,16 +90,19 @@ Write the profile (path from the state above; create the `.lgtm` folder in the h
 folder if needed) from the template:
 
 - `reviewer:` the chosen role; `updated:` today.
-- `depth:` firmware, security and app-ui from the chosen preset and any changes; keep the
-  template's defaults for the other kinds.
+- `levels:` from the chosen role's preset in the template's "Presets" comment. If the user
+  raised or lowered a part's depth in the example, move the matching kinds of risk one
+  step the same way: firmware → time logic, things happening at once, memory; security →
+  security; app button → screen states, accessibility.
 - `always-include:` points the user added that the preset did not propose.
 - `never-include:` only points the user explicitly said never to show; a point merely
   dropped goes to `history:`.
 - `feedback:` the ratings, as `<date> onboarding: <point> - <note>`.
-- A point rated noise at its depth → add a `rules:` line only if the user agrees, e.g.
-  "Skip accessibility at skim depth".
+- A point rated noise → add a `rules:` line only if the user agrees, e.g. "Skip
+  accessibility unless the change adds screens".
 
 Then show "What the manager learned" in 2–5 lines (for example "You review as embedded
-specialist: firmware specialist, security standard, app skim") and the profile path. Tell
+specialist: time logic, data safety, things at once and memory start at close; security
+at normal; accessibility off") and the profile path. Tell
 them they can edit the file or just say things like "stop giving me memory maps for
 scripts", and that `/lgtma:lgtm <task>` starts a real change.

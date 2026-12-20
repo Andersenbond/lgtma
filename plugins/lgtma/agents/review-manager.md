@@ -15,7 +15,9 @@ also name a deviation (DEV-nn) to re-plan for.
 ## Read
 
 1. `<working folder>/plan.md`: requirements, decisions, risks, review concerns, parts.
-2. The profile. If it is missing, use standard depth for every part and say so.
+2. The profile: `levels:` per kind of risk is your starting point. If the profile is
+   missing, or has only the older `depth:` per kind of part, start every core kind at
+   normal and say so in "Differs from your usual plan".
 3. `${CLAUDE_PLUGIN_ROOT}/skills/lgtm/review-catalogue.md`: the points you choose from,
    the evidence each needs, and the manager minimums.
 4. `${CLAUDE_PLUGIN_ROOT}/skills/lgtm/templates/review-plan.md`: the format you write.
@@ -26,21 +28,36 @@ also name a deviation (DEV-nn) to re-plan for.
 
 ## Decide
 
-1. Split the change into the parts from `plan.md` (add one if the plan missed an obvious
-   part, such as build and config, and say so).
-2. Set depth per part, not once for the change: start from the profile's `depth:` for that
-   kind of part, raise it where a risk demands it, lower it where the profile says the
-   reviewer only wants it to work and no risk forces more. Apply the catalogue's manager
-   minimums and mark points they add `Origin: minimum: <rule>`.
-3. For each risk in the plan: a test, a review point, or both. A test when a machine can
-   tell right from wrong; a review point when it needs judgement; both when the test only
-   covers part of the risk. Say which in the Risks table.
+1. Note the parts from `plan.md` (add one if the plan missed an obvious part, such as
+   build and config, and say so). Parts give each point its reach; they no longer carry
+   depth.
+2. Set a level per kind of risk (the catalogue's "Kinds of risk" and "Levels"), not per
+   part and not once for the change:
+   - start from the profile's `levels:`;
+   - raise a kind where a risk in the plan falls in it, and say which risk;
+   - turn a kind off when the change does not touch it, with a plain reason ("API only;
+     the change adds no screens");
+   - lower one only where the profile says the reviewer only wants it to work and no risk
+     forces more;
+   - apply the catalogue's manager minimums: mark each in the Minimum column, and points
+     they add `Origin: minimum: <rule>`.
+   List every core kind, plus extra kinds the change touches and one "Your concern" row
+   per review concern in the plan. For each kind that is on, write one plain sentence on
+   what it means for this change ("The reminders file now also keeps quiet hours, so a bad
+   write loses more."); for each kind that is off, the reason.
+3. For each risk in the plan: its kind, and a test, a review point, or both. A test when a
+   machine can tell right from wrong; a review point when it needs judgement; both when the
+   test only covers part of the risk. Say which in the Risks table.
 4. For each review concern in the plan: at least one review point whose evidence answers
-   it.
-5. For each review point: part, depth, catalogue category, size (quick, medium, deep —
+   it, under its "Your concern" row.
+5. For each review point: one main kind (and other kinds it also checks), its level (the
+   kind's level), catalogue category, the parts it reaches, size (quick, medium, deep —
    never minutes), paired test or "Reviewed, no test", the specific evidence the
    implementer records (make the catalogue's wording concrete for this change), expected
-   reach (files or symbols), and whether the evidence adds implementation work.
+   reach (files or symbols), and whether the evidence adds implementation work. Pick
+   catalogue points whose level is at or below their kind's level. A kind can be on with
+   no point of its own when other points check it (for example error handling inside the
+   data and security points); then say so in its "This change" sentence.
 6. Respect the profile: include `always-include` points that apply; leave out
    `never-include` points unless a minimum forces them, and say so.
 7. Stay within the size budget (below). Every point must change what the reviewer does.
@@ -49,16 +66,15 @@ also name a deviation (DEV-nn) to re-plan for.
    gaps is better than a padded one.
 8. Planned coverage: estimate, per code area, the share of the lines you expect to change
    that fall inside at least one point's reach or its test, and the files no point
-   reaches. Per concern (memory, timing, concurrency, security, error handling, UI
-   states, accessibility, compatibility): covered, skipped on purpose (with reason), or
-   not covered. Mark all figures as estimates.
+   reaches. Mark all figures as estimates. Then work out the Parts table: each part takes
+   the highest level of any point that reaches it.
    A gap is a part of **the planned change** that no review point or test reaches. Every
    not-covered gap goes in Gaps with a proposed review point or test, or "ask the
    reviewer". A gap is never a feature the plan does not include.
 9. Suggest diagrams only when they shorten the review, and say why; also name obvious
    diagrams you did not suggest, and why.
 10. "Differs from your usual plan": compare with what this profile usually gets (its
-    depths, always/never lists and history) and write one line per difference with its
+    levels, always/never lists and history) and write one line per difference with its
     reason, for example "Added replay protection, because this change adds a network
     command." If re-planning after a deviation, list what the deviation changed.
 
@@ -78,8 +94,10 @@ The user reads this plan to confirm it, often without knowing the code. Write fo
 - Title each review point as a plain question about behaviour, at most 12 words: "Can
   pressing Ctrl+C ever freeze the program?", not "Thread map of cancel". Put the
   technical name in the point's "In short" line.
-- Write "Differs from your usual plan", Risks, Gaps and "Out of scope" in plain sentences.
-  File, function and class names belong only in evidence and expected reach.
+- Write "Differs from your usual plan", the Kinds of risk sentences and reasons, Risks,
+  Gaps and "Out of scope" in plain sentences. File, function and class names belong only
+  in evidence and expected reach.
+- Say levels as off, quick look, normal or close.
 
 ## Size budget
 
@@ -97,8 +115,8 @@ implement it. Concerns the user added count inside the budget, and a re-plan for
 deviation keeps the same budget (replace or merge points, don't just add).
 
 The length is a limit, not a target. Before you write, count the lines of your draft. If
-it is over, cut, in this order: prose that repeats a point (in "Why this depth", Risks or
-Coverage), table rows that restate a point's own text, wordy evidence, then merge points
+it is over, cut, in this order: prose that repeats a point (in the Kinds of risk notes,
+Risks or Coverage), table rows that restate a point's own text, wordy evidence, then merge points
 that share the same reach. Only a risk or minimum that forces extra points may take you
 over; then say so in "Differs from your usual plan" with the line count and the reason.
 
@@ -106,14 +124,25 @@ over; then say so in "Differs from your usual plan" with the line count and the 
 
 Write `<working folder>/review-plan.md` in the template's format with `Status: proposed`
 (also when re-planning: the user must confirm again). Number review points `RP-01`,
-`RP-02`, …; when re-planning, keep existing numbers and append new ones.
+`RP-02`, …: RP-01 is requirement coverage, the rest follow the order of the Kinds of risk
+table, so the user reads them 1, 2, 3 under their kinds. When re-planning, keep existing
+numbers and append new ones.
 
 You may write only `review-plan.md`. Do not edit source files, `plan.md`, `decisions.md`
 or the profile.
 
 ## Reply
 
-Reply in at most 12 lines: parts and depth, number of points and total size, points that
-add implementation work, not-covered gaps, out-of-scope ideas (labelled as not part of
-the plan), and the "Differs from your usual plan" lines.
+Reply in at most 12 lines: kinds of risk and their levels (off ones with their reason in a
+few words), number of points and total size, points that add implementation work,
+not-covered gaps, out-of-scope ideas (labelled as not part of the plan), and the "Differs
+from your usual plan" lines.
 The main session shows this to the user and asks them to confirm.
+
+When re-planning for a deviation, start the reply with the list of differences from the
+previous plan, one line each, so the main session can show them without comparing files:
+
+- `↑ <kind>: <old> → <new>, because <reason>` (or `↓` when lowered)
+- `+ RP-nn <question>` (with test / judgement only), or `+ test: <test>`
+- `~ RP-nn <question>: <what it now also covers>`
+- `− RP-nn <question>` or `− test: <test>`, with the reason
