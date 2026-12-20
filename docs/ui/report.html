@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: review report (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup (see docs/ui-design.md, "The report"). This is tour.html: a page opened in the
+  desktop app's browser pane (or any browser). Left: questions grouped by kind of risk, with
+  status dots. Right: Look closer here, one page per question, and the change map.
+  Verdicts are kept in the page (localStorage) and "Finish review" copies them as text to
+  paste into the chat. Example content: "shelf", a made-up Flask lending-library API.
+-->
+<style>
+:root{--surface:#fff;--surface1:#fafaf8;--page:#f3f3f0;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--hover:rgba(0,0,0,.04);--sel:rgba(0,0,0,.08);--fill:#191919;--on:#fff;--accent:#185fa5;
+--warn:#854f0b;--warnbg:#faeeda;--warnbd:#ef9f27;--ok:#3b6d11;--okf:#639922;--danger:#a32d2d;--dangerf:#e24b4a;--accf:#378add;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--surface1:#191919;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--hover:rgba(255,255,255,.05);--sel:rgba(255,255,255,.12);--fill:#efefef;--on:#191919;--accent:#85b7eb;
+--warn:#fac775;--warnbg:rgba(239,159,39,.15);--warnbd:#ba7517;--ok:#97c459;--danger:#f09595}}
+body{margin:0;background:var(--page);color:var(--text)}
+.top{max-width:1100px;margin:1.5rem auto .75rem;padding:0 1rem;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.wrap{max-width:1100px;margin:0 auto 2rem;display:grid;grid-template-columns:280px minmax(0,1fr);border:.5px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}.nav{border-right:0;border-bottom:.5px solid var(--border)}}
+button{font:inherit;font-size:13px;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 12px}
+a{color:var(--accent)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.nav{border-right:.5px solid var(--border);padding:10px 0;font-size:13px;background:var(--surface1)}
+.ng{font-size:11px;color:var(--text2);padding:10px 14px 4px}
+.ni{display:flex;gap:8px;align-items:flex-start;padding:5px 14px;cursor:pointer;line-height:1.35}
+.ni:hover{background:var(--hover)}
+.ni.sel{background:var(--sel)}
+.dt{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--border2);display:inline-block}
+.d-ok{background:var(--okf)}.d-fl{background:var(--warnbd)}.d-ch{background:var(--dangerf)}.d-ns{background:var(--accf)}
+.main{padding:18px 24px;min-height:560px}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.tw{background:var(--warnbg);color:var(--warn)}
+.h{font-size:12px;color:var(--text2);margin:16px 0 4px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.code .fn{background:var(--neutral);padding:4px 10px;color:var(--text2)}
+.code pre{margin:0;padding:6px 10px;white-space:pre;overflow-x:auto;line-height:1.5}
+.ad{color:var(--ok)}.rm{color:var(--danger)}
+.fl{border:.5px solid var(--warnbd);background:var(--warnbg);border-radius:var(--radius);padding:8px 10px;font-size:13px;margin-top:8px}
+.vb{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.vb button{border:0;border-radius:0;padding:6px 12px;color:var(--text2)}
+.vb button+button{border-left:.5px solid var(--border)}
+.vb button.on{background:var(--fill);color:var(--on)}
+ul.ev{margin:0;padding-left:18px;font-size:14px;line-height:1.6}
+.sec{font-size:15px;font-weight:500;margin:20px 0 2px}
+.sub{font-size:12px;color:var(--text2);margin-bottom:6px}
+.row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:.5px solid var(--border);font-size:14px}
+.seg{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden;flex-shrink:0}
+.seg button{border:0;border-radius:0;font-size:12px;padding:3px 8px;color:var(--text2)}
+.seg button+button{border-left:.5px solid var(--border)}
+.seg button.on{background:var(--fill);color:var(--on)}
+.chip{font-size:12px;padding:4px 10px;color:var(--text2)}
+.chip.on{background:var(--fill);color:var(--on);border-color:transparent}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.tile{background:var(--neutral);border-radius:var(--radius);padding:8px 12px}
+.tile div{font-size:12px;color:var(--text2)}.tile b{font-size:18px;font-weight:500}
+.pv{background:var(--neutral);border-radius:var(--radius);padding:8px 12px;font-size:13px;line-height:1.6}
+input.tx{width:100%;box-sizing:border-box;height:36px;padding:0 10px;font:inherit;font-size:14px;border:.5px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text)}
+textarea{width:100%;box-sizing:border-box;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--neutral);color:var(--text);border:0;border-radius:var(--radius);padding:10px}
+</style>
+</head>
+<body>
+<div class="top">
+<div><div style="font-size:18px;font-weight:500">Late fees and due-date reminders</div>
+<div style="font-size:13px;color:var(--text2)">Review guide · guided run · 11 questions · <span id="prog"></span></div></div>
+<button id="fin">Finish review</button></div>
+<div class="wrap"><nav class="nav" id="nav"></nav><main class="main" id="main"></main></div>
+<script>
+const Q=[
+{g:'Time logic',n:1,lv:'close',t:'Is a book late exactly at the end of its due day, in the library\u2019s time zone?',st:'fl',req:'REQ-01',
+ a:'A loan is late from midnight after its due date, measured in the library\u2019s time zone, not the server\u2019s. The check converts the current time first, then compares dates.',
+ code:['shelf/models/loan.py:42',' def is_late(self, now):','-    return now.date() > self.due','+    local = now.astimezone(LIBRARY_TZ)','+    return local.date() > self.due_date'],
+ ev:['Edge cases handled: 23:59 and 00:00 on the due day, a server in UTC, a loan due today.','Time zone comes from the library setting, default Europe/Lisbon.'],
+ test:'tests/test_late.py · 4 cases, passing',
+ flags:[['Test strength','Charging the due day itself (off by one) was not caught by any test.'],['Guess','Assumed the library closes at midnight local time.']]},
+{g:'Time logic',n:2,lv:'close',t:'Are late fees right across a daylight-saving change?',st:'fl',req:'REQ-02',
+ a:'Days late are counted as calendar days in library time, so a 23- or 25-hour day still counts once.',
+ code:['shelf/fees.py:18','+def days_late(loan, now):','+    start = loan.due_date + timedelta(days=1)','+    return max(0, (local_date(now) - start).days + 1)'],
+ ev:['Counted in calendar days, not hours.','Test runs across the March and October changes.'],
+ test:'tests/test_fees.py::test_dst · passing after 4 failed tries',
+ flags:[['Test strength','Counting the clock-change day twice was not caught.'],['Where it struggled','This test failed 4 times before passing; the calculator was rewritten 11 times.']]},
+{g:'Data safety',n:3,lv:'close',t:'Can a fee be charged twice, or lost, if the nightly job stops halfway?',st:'',req:'REQ-04',
+ a:'Each fee row is unique per loan and day, and the job commits one loan at a time. A restart skips days already charged. Since change 1, desk returns write through the same path.',
+ code:['shelf/jobs/nightly.py:30','+for loan in open_late_loans(session):','+    charge_day(session, loan, today)','+    session.commit()'],
+ ev:['Unique key (loan, day) in the fee table.','Restart test: job killed after 3 of 10 loans, rerun charges the other 7 once.','Widened by change 1 (desk returns).'],
+ test:'tests/test_nightly.py · 3 cases, passing',flags:[]},
+{g:'Data safety',n:4,lv:'close',t:'Do existing loans get sensible due dates after the upgrade?',st:'',req:'REQ-05',
+ a:'The upgrade sets due dates to loan date plus 21 days for open loans; returned loans get none.',
+ code:['migrations/0007_due_dates.py:12','+UPDATE loan SET due_date = loaned_on + 21','+WHERE returned_on IS NULL;'],
+ ev:['Dry run on a copy of production: 1,204 open loans, none due in the past by more than 60 days.'],test:'tests/test_migration.py · passing',flags:[]},
+{g:'Things happening at once',n:5,lv:'close',t:'Can a return and the nightly fee job clash on the same loan?',st:'',req:'REQ-04',
+ a:'A returned loan is skipped by the job; the row is locked while the return runs.',code:['shelf/loans.py:61','+loan = session.get(Loan, id, with_for_update=True)'],ev:['Row lock on return.'],test:'judgement only',flags:[]},
+{g:'Things happening at once',n:11,lv:'close',t:'Can a desk return and the nightly job both charge the same late day?',st:'',req:'change 1',
+ a:'Both paths call the same charge function, which relies on the unique (loan, day) key; the second writer gets a conflict and skips.',
+ code:['shelf/fees.py:44','+try:','+    session.add(Fee(loan=loan, day=day, amount=rate))','+    session.flush()','+except IntegrityError:','+    session.rollback()  # already charged'],
+ ev:['Added by change 1.','Concurrent test: return while job runs, 200 rounds, one fee per day every time.'],test:'tests/test_concurrent.py · passing',flags:[]},
+{g:'Security',n:6,lv:'normal',t:'Can a borrower see or waive someone else\u2019s fees?',st:'fl',req:'REQ-06',
+ a:'The fees page only returns the signed-in borrower\u2019s fees; waiving needs the staff role.',
+ code:['shelf/api/fees.py:22','+@require_role("staff")','+def waive(fee_id):'],
+ ev:['Borrower id comes from the session, never from the request.','Waive checks the staff role.'],
+ test:'tests/test_fees_api.py · 5 cases, passing',
+ flags:[['Second opinion','A waive path in the bulk import (shelf/admin/import.py:88) has no staff check. The implementer\u2019s evidence doesn\u2019t mention it.']]},
+{g:'Error handling',n:7,lv:'normal',t:'What happens to reminders when the mail server is down?',st:'',req:'REQ-07',
+ a:'Failed sends are retried three times with a wait, then left for the next night.',code:['shelf/mail.py:30','+for attempt in range(3):'],ev:['Retry wait is not run by any test (12 lines).'],test:'tests/test_mail.py · passing',flags:[]},
+{g:'Your concern',n:8,lv:'normal',t:'Is the same reminder ever emailed twice?',st:'',req:'concern',
+ a:'Each reminder is recorded as sent before the next run; a resend checks the record.',code:['shelf/mail.py:52','+if reminder_sent(loan, kind): return'],ev:['Restart test sends once.'],test:'tests/test_mail.py::test_once · passing',flags:[]},
+{g:'Reuse',n:10,lv:'quick',t:'What is new code, and why couldn\u2019t existing code do it?',st:'',req:'all',
+ a:'Four new pieces; the mail template and the job runner are reused.',code:['shelf/fees.py','+ new file, 142 lines'],ev:['New date library added for time zones (drift).'],test:'judgement only',flags:[]}
+];
+const KEY='lgtma-verdicts:shelf:late-fees';
+let V={};try{V=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+let cur=-1;
+const nav=document.getElementById('nav'),main=document.getElementById('main');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){}}
+function dot(q){const v=V[q.n]&&V[q.n].v;if(v)return {ok:'d-ok',ch:'d-ch',ns:'d-ns'}[v];return q.st=='fl'?'d-fl':''}
+function drawNav(){let g='',h='<div class="ni '+(cur==-1?'sel':'')+'" data-i="-1"><i class="ti ti-alert-circle" style="color:var(--warn)" aria-hidden="true"></i><span>Look closer here <span class="tag tw">3</span></span></div>';
+Q.forEach((q,i)=>{if(q.g!=g){g=q.g;h+=`<div class="ng">${g} · ${q.lv}</div>`}
+h+=`<div class="ni ${cur==i?'sel':''}" data-i="${i}"><span class="dt ${dot(q)}"></span><span>${q.n}. ${q.t}</span></div>`});
+h+=`<div class="ng">Plain layer</div><div class="ni ${cur==-2?'sel':''}" data-i="-2"><i class="ti ti-sitemap" aria-hidden="true"></i><span>Change map and file walk</span></div>`;
+h+=`<div class="ng" style="padding-top:14px;line-height:1.8"><span class="dt d-fl"></span> look closer &nbsp;<span class="dt d-ok"></span> looks right<br><span class="dt d-ch"></span> needs a change &nbsp;<span class="dt d-ns"></span> not sure</div>`;
+nav.innerHTML=h;nav.querySelectorAll('.ni').forEach(e=>e.onclick=()=>{cur=+e.dataset.i;render()});
+document.getElementById('prog').textContent=Object.keys(V).length+' of 11 reviewed';}
+function drawQ(q){const i=Q.indexOf(q);const mine=V[q.n]||{};
+main.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="tag">${q.g} · ${q.lv} check</span><span class="tag">${q.req}</span>${q.flags.length?`<span class="tag tw">${q.flags.length} to look closer</span>`:''}</div>
+<div style="font-size:18px;font-weight:500;line-height:1.4">${q.n}. ${q.t}</div>
+<div class="h">In short</div><div style="font-size:15px;line-height:1.6">${q.a}</div>
+${q.flags.map(f=>`<div class="fl"><b style="font-weight:500">${f[0]}:</b> ${f[1]}</div>`).join('')}
+<div class="h">Where to look</div><div class="code"><div class="fn">${q.code[0]}</div><pre>${q.code.slice(1).map(l=>`<span class="${l[0]=='+'?'ad':l[0]=='-'?'rm':''}">${esc(l)}</span>`).join('\n')}</pre></div>
+<div class="h">Evidence the implementer left</div><ul class="ev">${q.ev.map(e=>`<li>${e}</li>`).join('')}</ul>
+<div class="h">Test</div><div style="font-size:14px"><i class="ti ti-${q.test=='judgement only'?'eye':'flask'}" aria-hidden="true"></i> ${q.test}</div>
+<div style="border-top:.5px solid var(--border);margin-top:18px;padding-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span style="font-size:13px;color:var(--text2)">Your verdict</span>
+<div class="vb">${[['ok','Looks right'],['ch','Needs a change'],['ns','Not sure']].map(v=>`<button class="${mine.v==v[0]?'on':''}" data-v="${v[0]}">${v[1]}</button>`).join('')}</div>
+<span style="flex:1"></span><button id="nx">Next <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+${mine.v&&mine.v!='ok'?`<input id="nt" type="text" placeholder="${mine.v=='ch'?'Bulk import needs the staff check too':'What are you unsure about?'}" value="${esc(mine.note||'')}" style="margin-top:8px;width:100%;box-sizing:border-box;height:36px;padding:0 10px;font:inherit;font-size:14px;border:.5px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text)">`:''}`;
+main.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{V[q.n]={v:b.dataset.v,note:(V[q.n]||{}).note||''};save();render()});
+const nt=document.getElementById('nt');if(nt)nt.oninput=()=>{V[q.n].note=nt.value;save()};
+document.getElementById('nx').onclick=()=>{cur=i+1<Q.length?i+1:-2;render()};}
+function drawLC(){main.innerHTML=`<div style="font-size:18px;font-weight:500;margin-bottom:8px">Look closer here</div>
+${[['Second opinion','1 disagreement','A waive path in the bulk import has no staff check.',6],['Test strength','7 of 9 breaks caught','Due-day off-by-one and the clock-change day were not caught.',1],['Where it struggled','2 spots','Fee calculator rewritten 11 times; clock-change test failed 4 times.',2]].map(r=>`<div style="border-top:.5px solid var(--border);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:14px;font-weight:500"><i class="ti ti-alert-circle" style="color:var(--warn)" aria-hidden="true"></i> ${r[0]}</span><span class="tag tw">${r[1]}</span></div><div style="font-size:14px;margin-top:4px">${r[2]} <a href="#" data-go="${r[3]}">Question ${r[3]}</a></div></div>`).join('')}
+<div style="border-top:.5px solid var(--border);padding:10px 0;font-size:13px;color:var(--text2)"><i class="ti ti-circle-check" style="color:var(--ok)" aria-hidden="true"></i> Untested changes 94% · Drift: 1 agreed change, 1 new library · Guesses 2 · Unverified claims 1</div>`;
+main.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();cur=Q.findIndex(q=>q.n==+a.dataset.go);render()});}
+function drawMap(){main.innerHTML=`<div style="font-size:18px;font-weight:500;margin-bottom:8px">Change map and file walk</div><div style="font-size:14px;color:var(--text2)">The class diagram (see run-flavours.html) and the files in reading order, each with its requirements and questions.</div>
+${[['shelf/fees.py','new · 142 lines','q2, q11'],['shelf/jobs/nightly.py','new · 88 lines','q3'],['shelf/models/loan.py','changed · +31 −4','q1'],['shelf/api/fees.py','new · 61 lines','q6'],['shelf/admin/import.py','changed · +6 −1','no question']].map(f=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:7px 0;border-top:.5px solid var(--border)"><code>${f[0]}</code><span style="color:var(--text2)">${f[1]} · ${f[2]}</span></div>`).join('')}`;}
+const R={},KR={},AH={'Second opinion':1,'Test strength':1};let MISS='';
+const KINDS=[['Time logic','close'],['Data safety','close'],['Things happening at once','close'],['Security','normal'],['Error handling','normal'],['Your concern','normal'],['Reuse','quick']];
+const AN=['Second opinion','Test strength','Untested changes','Where it struggled','Drift from the plan','Guesses','Unverified claims'];
+const NOISE_BEFORE={Reuse:1};
+const VL={ok:'looks right',ch:'needs a change',ns:'not sure'},RL={u:'useful',n:'noise',m:'missed the point'};
+const DC={ok:'var(--okf)',ch:'var(--dangerf)',ns:'var(--accf)'};
+function finText(){
+const o=Q.filter(q=>V[q.n]).map(q=>{const x=V[q.n];return q.n+' '+VL[x.v]+(x.note?': '+x.note:'')});
+const left=Q.filter(q=>!V[q.n]).map(q=>q.n);
+let s='My review of "Late fees and due-date reminders":\n'+(o.length?o.join('\n'):'no verdicts yet')+(left.length?'\nNot reviewed: '+left.join(', '):'');
+const r=['u','n','m'].map(t=>{const x=Q.filter(q=>R[q.n]==t).map(q=>q.n);return x.length?RL[t]+' '+x.join(' '):''}).filter(Boolean);
+if(r.length)s+='\nRatings: '+r.join('; ');
+const k=Object.keys(KR).filter(x=>KR[x]!='ok').map(x=>x+' '+(KR[x]=='less'?'too much':'too little'));if(k.length)s+='\nLevels: '+k.join(', ');
+s+='\nHelpful analyses: '+(AN.filter(a=>AH[a]).join(', ')||'none');
+if(MISS)s+='\nMissed: '+MISS;return s}
+function preview(){const p=[];
+Q.forEach(q=>{if(R[q.n]=='n')p.push(NOISE_BEFORE[q.g]?`${q.g} rated noise twice now: Claude will ask whether to start it one level lower for changes like this.`:`Noise noted for ${q.g} (first time).`)});
+Object.keys(KR).forEach(k=>{if(KR[k]!='ok')p.push(`${k}: ${KR[k]=='less'?'one level lower':'one level higher'} next time for changes like this (Claude asks first if it should apply generally).`)});
+p.push('Usual report analyses: '+(AN.filter(a=>AH[a]).join(', ')||'none')+'.');
+if(MISS)p.push('Missed: added to your concerns for similar changes.');
+p.push(Q.filter(q=>R[q.n]=='u').length+' questions marked useful.');
+document.getElementById('pv').innerHTML=p.map(x=>'<div><i class="ti ti-point" aria-hidden="true"></i> '+esc(x)+'</div>').join('')}
+function drawFin(){
+const c={ok:0,ch:0,ns:0};Q.forEach(q=>{if(V[q.n])c[V[q.n].v]++});const nr=Q.filter(q=>!V[q.n]).length;
+main.innerHTML=`<div style="font-size:18px;font-weight:500">Finish review</div>
+<div style="font-size:14px;color:var(--text2)">Your verdicts and ratings go to the chat in one paste.</div>
+<div class="tiles"><div class="tile"><div>Looks right</div><b>${c.ok}</b></div><div class="tile"><div>Needs a change</div><b style="color:var(--danger)">${c.ch}</b></div><div class="tile"><div>Not sure</div><b style="color:var(--accent)">${c.ns}</b></div><div class="tile"><div>Not reviewed</div><b>${nr}</b></div></div>
+<div class="sec">Were these the right questions?</div>
+<div class="sub">Optional. Noise twice for the same kind of risk suggests a lower level next time.</div>
+<div style="text-align:right;margin-bottom:4px"><button class="chip" id="allu">Mark the rest useful</button></div>
+${Q.map(q=>`<div class="row"><span class="dt" style="margin-top:0;background:${V[q.n]?DC[V[q.n].v]:'var(--border2)'}" title="your verdict"></span><span style="flex:1">${q.n}. ${q.t} <span style="color:var(--muted)">· ${q.g}</span></span><div class="seg">${[['u','Useful'],['n','Noise'],['m','Missed the point']].map(o=>`<button class="${R[q.n]==o[0]?'on':''}" data-q="${q.n}" data-o="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')}
+<div class="sec">Was each level right?</div>
+<div class="sub">Changes the starting level for changes like this one.</div>
+${KINDS.map(k=>`<div class="row"><span style="flex:1">${k[0]} <span style="color:var(--muted)">· was ${k[1]}</span></span><div class="seg">${[['less','Too much'],['ok','Right'],['more','Too little']].map(o=>`<button class="${(KR[k[0]]||'ok')==o[0]?'on':''}" data-k="${k[0]}" data-o="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')}
+<div class="sec">Which report analyses helped?</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${AN.map(a=>`<button class="chip ${AH[a]?'on':''}" data-a="${a}">${a}</button>`).join('')}</div>
+<div class="sec">What did the review miss?</div>
+<input id="miss" class="tx" type="text" placeholder="Nobody checked what the fee page shows when a fee is waived" style="margin-top:4px">
+<div class="sec">Your profile after this</div><div class="pv" id="pv"></div>
+<div style="display:flex;justify-content:flex-end;margin-top:14px"><button id="cpy" style="background:var(--fill);color:var(--on);border:0">Copy for chat</button></div>
+<div id="out"></div>`;
+const mi=document.getElementById('miss');mi.value=MISS;mi.oninput=()=>{MISS=mi.value.trim();preview()};
+main.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const n=b.dataset.q;R[n]=R[n]==b.dataset.o?undefined:b.dataset.o;drawFin()});
+main.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{KR[b.dataset.k]=b.dataset.o;drawFin()});
+main.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{AH[b.dataset.a]=AH[b.dataset.a]?0:1;drawFin()});
+document.getElementById('allu').onclick=()=>{Q.forEach(q=>{if(!R[q.n])R[q.n]='u'});drawFin()};
+document.getElementById('cpy').onclick=()=>{const text=finText();const out=document.getElementById('out');
+out.innerHTML='<div id="cp" style="font-size:13px;color:var(--text2);margin:12px 0 6px">Paste this into the chat; Claude lists what needs a change and proposes the profile changes.</div><textarea id="ta" readonly></textarea>';
+const ta=document.getElementById('ta'),cp=document.getElementById('cp');ta.value=text;ta.select();
+const done=()=>cp.textContent='Copied. '+cp.textContent;
+if(navigator.clipboard)navigator.clipboard.writeText(text).then(done).catch(()=>{});else{try{if(document.execCommand('copy'))done()}catch(e){}}};
+preview()}
+function render(){drawNav();if(cur==-1)drawLC();else if(cur==-2)drawMap();else if(cur==-3)drawFin();else drawQ(Q[cur]);}
+document.getElementById('fin').onclick=()=>{cur=-3;render()};
+render();
+</script>
+</body>
+</html>

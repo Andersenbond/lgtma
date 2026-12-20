@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: your review profile (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup (see docs/ui-design.md, "Setup"). /lgtma:lgtm-init as one view: reviewer
+  presets, starting level per kind of risk, usual run flavour, usual report analyses, and a
+  preview on an example change. In the desktop app the buttons call sendPrompt(); as a plain
+  file they show the reply text.
+-->
+<style>
+:root{--surface:#fff;--page:#f7f7f5;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--fill:#191919;--on:#fff;--accent:#185fa5;--accbg:#e6f1fb;--accf:#378add;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--fill:#efefef;--on:#191919;--accent:#85b7eb;--accbg:rgba(55,138,221,.15)}}
+body{margin:0;background:var(--page);color:var(--text)}
+main{max-width:720px;margin:2rem auto;padding:1.25rem 1.5rem;background:var(--surface);border:.5px solid var(--border);border-radius:12px}
+button{font:inherit;font-size:14px;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 14px}
+.sec{font-size:14px;font-weight:500;margin:18px 0 2px}
+.sub{font-size:12px;color:var(--text2);margin-bottom:6px}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.pc{border:.5px solid var(--border);border-radius:var(--radius);padding:8px 10px;cursor:pointer;font-size:13px}
+.pc.on{border:1.5px solid var(--accf);padding:7.5px 9.5px}
+.pc .d{font-size:11px;color:var(--text2);margin-top:2px;line-height:1.35}
+.row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:.5px solid var(--border);font-size:13px}
+.seg{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden;flex-shrink:0}
+.seg button{border:0;border-radius:0;font-size:12px;padding:3px 8px;color:var(--text2)}
+.seg button+button{border-left:.5px solid var(--border)}
+.seg button.on{background:var(--fill);color:var(--on)}
+.chip{font-size:12px;padding:4px 10px;color:var(--text2)}
+.chip.on{background:var(--fill);color:var(--on);border-color:transparent}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.ta{background:var(--accbg);color:var(--accent)}
+.tile{background:var(--neutral);border-radius:var(--radius);padding:8px 12px}
+.tile div{font-size:12px;color:var(--text2)}.tile b{font-size:18px;font-weight:500}
+.primary{background:var(--fill);color:var(--on);border:0}
+pre{white-space:pre-wrap;font-size:12px;background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+</style>
+</head>
+<body>
+<main>
+<div style="font-size:16px;font-weight:500">Your review profile</div>
+<div style="font-size:13px;color:var(--text2);margin-bottom:10px">Starting points for every change. Each change can still raise them where it has a risk, and your ratings adjust them over time.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+<span class="tag ta"><i class="ti ti-adjustments" aria-hidden="true"></i> Quick setup (this page)</span>
+<button class="chip" id="walk">Walk through an example first</button>
+<button class="chip" id="skip">Skip: use standard</button>
+</div>
+<div class="sec">Who reviews these changes?</div>
+<div class="sub">Picks a starting set. Change anything below.</div>
+<div class="pre" id="pre"></div>
+<div class="sec">Starting level per kind of risk</div>
+<div class="sub" id="ksub"></div>
+<div id="ks"></div>
+<div class="sec">Your usual run</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px"><div class="seg" id="fl"></div><span id="fln" style="font-size:12px;color:var(--text2)"></span></div>
+<div class="sec">Your usual report analyses</div>
+<div id="an" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+<div class="sec">On a change like "add late fees to a library API"</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px">
+<div class="tile"><div>Questions</div><b id="p-q"></b></div><div class="tile"><div>Close checks</div><b id="p-c"></b></div><div class="tile"><div>Kinds off</div><b id="p-o"></b></div></div>
+<div id="p-n" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px">
+<span style="font-size:12px;color:var(--text2)">Saved to your profile file; edit it by hand any time.</span>
+<button id="go" class="primary">Save profile</button></div>
+<div id="out"></div>
+</main>
+<script>
+const L=['Off','Quick look','Normal','Close'];
+const K=[['clock','Time logic',1],['database','Data safety',1],['arrows-shuffle','Things happening at once',1],['shield','Security',1],['alert-triangle','Error handling',1],['app-window','Screen states',0],['accessible','Accessibility',0],['cpu','Memory',0],['recycle','Reuse',1]];
+const AN=['Second opinion','Test strength','Untested changes','Where it struggled','Drift from the plan','Guesses','Unverified claims','Reach of the change'];
+const P=[
+{nm:'Embedded specialist',d:'Timing, memory and power loss matter most.',lv:[3,3,3,2,2,1,0,3,1],f:1,a:[0,1,3,5]},
+{nm:'App developer',d:'Screens, states and how users see errors.',lv:[2,2,2,2,2,3,2,1,2],f:1,a:[0,2,4]},
+{nm:'Generalist',d:'A normal check across the board.',lv:[2,2,2,2,2,2,1,1,1],f:1,a:[0,4,6]},
+{nm:'Just wants it to work',d:'Fewest questions; security still checked.',lv:[1,2,1,2,1,1,0,0,0],f:0,a:[0,1]}
+];
+let pi=2,lv=P[2].lv.slice(),f=P[2].f,A=new Set(P[2].a);
+function setP(i){pi=i;lv=P[i].lv.slice();f=P[i].f;A=new Set(P[i].a);render()}
+function render(){
+document.getElementById('pre').innerHTML=P.map((p,i)=>`<div class="pc ${pi==i?'on':''}" data-p="${i}"><div style="font-weight:500">${p.nm}</div><div class="d">${p.d}</div></div>`).join('');
+document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>setP(+e.dataset.p));
+const ch=lv.filter((v,i)=>v!=P[pi].lv[i]).length;
+document.getElementById('ksub').textContent=ch?`${ch} changed from "${P[pi].nm}".`:`From "${P[pi].nm}". Security never starts below normal when a change takes outside input.`;
+document.getElementById('ks').innerHTML=K.map((k,i)=>`<div class="row"><i class="ti ti-${k[0]}" style="font-size:18px;color:var(--text2)" aria-hidden="true"></i><span style="flex:1;${lv[i]?'':'color:var(--muted)'}">${k[1]} ${lv[i]!=P[pi].lv[i]?'<span class="tag ta">changed</span>':''}</span><div class="seg">${L.map((l,j)=>`<button class="${lv[i]==j?'on':''}" data-k="${i}" data-l="${j}">${l}</button>`).join('')}</div></div>`).join('');
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{lv[+b.dataset.k]=+b.dataset.l;render()});
+const F=['Plain','Guided','Thorough'];
+document.getElementById('fl').innerHTML=F.map((x,i)=>`<button class="${f==i?'on':''}" data-f="${i}">${x}</button>`).join('');
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{f=+b.dataset.f;render()});
+document.getElementById('fln').textContent=['Change map and file walk only; no review questions.','Kinds of risk and questions, confirmed before coding.','Everything on, levels one step higher.'][f];
+document.getElementById('an').innerHTML=AN.map((a,i)=>`<button class="chip ${A.has(i)?'on':''}" data-a="${i}">${a}</button>`).join('');
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const i=+b.dataset.a;A.has(i)?A.delete(i):A.add(i);render()});
+let q=1,c=0,o=0;
+if(f==0){q=0;o=K.length}else K.forEach((k,i)=>{let v=lv[i];if(f==2&&v>0)v=Math.min(3,v+1);if(k[2]){if(v==0)o++;else{q+=v==3?2:1;if(v==3)c++}}else if(v==0)o++});
+document.getElementById('p-q').textContent=q;document.getElementById('p-c').textContent=c;document.getElementById('p-o').textContent=o;
+document.getElementById('p-n').textContent=f==0?'Plain run: you would only be asked "Plan OK?", and the report shows the change map.':'Before any change-specific raises. That change touches time, data, things at once, security, errors and reuse.';
+}
+function reply(text){if(typeof sendPrompt==='function'){sendPrompt(text);return}
+const out=document.getElementById('out');out.innerHTML='<div style="font-size:13px;color:var(--text2);margin-top:12px">In the app this goes into your reply:</div>';
+const pre=document.createElement('pre');pre.textContent=text;out.appendChild(pre)}
+document.getElementById('go').onclick=()=>{const F=['plain','guided','thorough'];
+reply('Save my review profile:\nReviewer: '+P[pi].nm+'\nLevels: '+K.map((k,i)=>k[1].toLowerCase()+' '+L[lv[i]].toLowerCase()).join(', ')+'\nUsual run: '+F[f]+'\nUsual report analyses: '+AN.filter((a,i)=>A.has(i)).join(', '))};
+document.getElementById('walk').onclick=()=>reply('Walk me through the example first.');
+document.getElementById('skip').onclick=()=>reply('Skip setup and use standard levels.');
+render();
+</script>
+</body>
+</html>

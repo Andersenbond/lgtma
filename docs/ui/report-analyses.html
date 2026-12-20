@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: report analyses (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup (see docs/ui-design.md, "Report analyses"). Top: the last section of the
+  confirmation view, where the operator picks which analyses the final report shows.
+  Bottom: the report's "Look closer here" summary with their results. Example content:
+  "shelf", a made-up Flask lending-library API adding late fees and reminder emails.
+-->
+<style>
+:root{--surface:#fff;--page:#f7f7f5;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--fill:#191919;--on:#fff;--accent:#185fa5;--warn:#854f0b;--warnbg:#faeeda;--ok:#3b6d11;--okbg:#eaf3de;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--fill:#efefef;--on:#191919;--accent:#85b7eb;--warn:#fac775;--warnbg:rgba(239,159,39,.15);--ok:#97c459;--okbg:rgba(99,153,34,.15)}}
+body{margin:0;background:var(--page);color:var(--text)}
+main{max-width:720px;margin:2rem auto;padding:0 1rem}
+a{color:var(--accent)}
+.cap{font-size:12px;color:var(--text2);margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.card{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem}
+.an{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:.5px solid var(--border)}
+.an:first-of-type{border-top:0}
+.sw{width:34px;height:20px;border-radius:10px;background:var(--border2);position:relative;flex-shrink:0;cursor:pointer;border:0;padding:0;margin-top:2px}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:left .15s}
+.sw.on{background:var(--fill)}
+.sw.on::after{left:16px}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.tw{background:var(--warnbg);color:var(--warn)}
+.tok{background:var(--okbg);color:var(--ok)}
+.rr{border-top:.5px solid var(--border);padding:10px 0}
+.rh{display:flex;align-items:center;gap:10px;cursor:pointer}
+.it{font-size:13px;padding:4px 0 0 30px}
+.it a{font-size:12px}
+.chev{background:none;border:0;padding:2px;color:var(--text2);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<div class="cap"><i class="ti ti-list-check" aria-hidden="true"></i> Before coding: last section of the confirmation view</div>
+<div class="card">
+<div style="font-size:14px;font-weight:500;margin-bottom:2px">What the final report shows</div>
+<div style="font-size:13px;color:var(--text2);margin-bottom:8px">Measured after the code is written. Your profile's usual picks are on.</div>
+<div id="picks"></div>
+</div>
+<div class="cap"><i class="ti ti-report" aria-hidden="true"></i> After coding: top of the report</div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+<div><div style="font-size:16px;font-weight:500">Late fees and due-date reminders</div><div style="font-size:13px;color:var(--text2)">Review guide · 10 questions · 3 places to look closer</div></div>
+<a href="#" style="font-size:13px">Full report</a></div>
+<div style="font-size:14px;font-weight:500;margin:14px 0 4px">Look closer here</div>
+<div id="res"></div>
+</div>
+</main>
+<script>
+const A=[
+{nm:'Second opinion',ds:'A separate reviewer finds each requirement on its own; shows where it lands somewhere else.',on:1,
+ r:'1 disagreement',w:1,items:[['Waiving fees: the implementer points to the staff check on the fees page; the second reviewer also found a waive path in the bulk import with no check.','Security, question 6']]},
+{nm:'Test strength',ds:'Breaks the new code on purpose in a few places and checks that a test notices.',on:1,cost:'adds a test run after coding',
+ r:'7 of 9 breaks caught',w:1,items:[['Charging the due day itself (off by one): no test failed.','Time logic, question 1'],['Counting the clock-change day twice: no test failed.','Time logic, question 2']]},
+{nm:'Untested changes',ds:'Changed lines that no test runs.',on:1,cost:'adds a test run after coding',
+ r:'94% of changed lines run by a test',w:0,items:[['Not run: waiting before retrying a failed email (12 lines).','Error handling, question 7']]},
+{nm:'Where it struggled',ds:'Code rewritten many times, tests that failed again and again before passing.',on:1,cost:'implementer logs retries',
+ r:'2 spots',w:1,items:[['The fee calculator was rewritten 11 times.','Time logic'],['The clock-change test failed 4 times before passing.','Time logic, question 2']]},
+{nm:'Drift from the plan',ds:'Changes from the plan, code in unplanned places, new libraries.',on:1,
+ r:'1 change, 1 new library',w:0,items:[['Added a "paid on" date to each fee (agreed mid-way).','Data safety'],['New library for date handling.','Reuse, question 9']]},
+{nm:'Guesses',ds:'Things the implementer assumed without checking.',on:1,cost:'implementer records them',
+ r:'2 guesses',w:0,items:[['Assumed the library closes at midnight local time.','Time logic, question 1'],['Assumed the mail server accepts 50 recipients per message.','Error handling']]},
+{nm:'Unverified claims',ds:'Evidence that says something was checked, with nothing showing it ran.',on:1,
+ r:'1 claim',w:0,items:[['"Reminder email looks right in Outlook": no run recorded.','Gap 1']]},
+{nm:'Reach of the change',ds:'Other places that use changed code and that no question or test covers.',on:0,r:'',w:0,items:[]}
+];
+const open={0:1,1:1};
+function render(){
+const p=document.getElementById('picks');p.innerHTML='';
+A.forEach((a,i)=>{const d=document.createElement('div');d.className='an';
+d.innerHTML=`<button class="sw ${a.on?'on':''}" data-i="${i}" aria-label="Show ${a.nm} in the report"></button>
+<div style="flex:1"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:500;${a.on?'':'color:var(--muted)'}">${a.nm}</span>${a.cost?`<span class="tag">${a.cost}</span>`:''}</div>
+<div style="font-size:13px;color:var(--text2)">${a.ds}</div></div>`;p.appendChild(d)});
+p.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{A[b.dataset.i].on^=1;render()});
+const r=document.getElementById('res');r.innerHTML='';
+A.forEach((a,i)=>{if(!a.on)return;const d=document.createElement('div');d.className='rr';const n=a.items.length;
+d.innerHTML=`<div class="rh" data-x="${i}"><i class="ti ti-${a.w?'alert-circle':'circle-check'}" style="font-size:18px;color:var(--${a.w?'warn':'ok'})" aria-hidden="true"></i>
+<span style="font-size:14px;flex:1">${a.nm}</span><span class="tag ${a.w?'tw':'tok'}">${a.r||'not measured'}</span>
+${n?`<button class="chev" aria-label="Show details"><i class="ti ti-chevron-${open[i]?'up':'down'}"></i></button>`:''}</div>
+${open[i]?a.items.map(t=>`<div class="it">${t[0]} <a href="#">${t[1]}</a></div>`).join(''):''}`;r.appendChild(d)});
+const off=A.filter(a=>!a.on).map(a=>a.nm);
+if(off.length){const d=document.createElement('div');d.style.cssText='font-size:12px;color:var(--muted);padding-top:8px;border-top:.5px solid var(--border)';d.textContent='Not measured (turned off): '+off.join(', ');r.appendChild(d)}
+r.querySelectorAll('.rh').forEach(h=>h.onclick=()=>{open[h.dataset.x]=!open[h.dataset.x];render()});
+}
+render();
+</script>
+</body>
+</html>

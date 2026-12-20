@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: run flavours (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup (see docs/ui-design.md, "Run flavours"). Top: the flavour picker
+  (Plain / Guided / Thorough / Custom) and what each turns on before coding, while coding and
+  in the report. Bottom: the plain layer every report ends with, the change map.
+  Example content: "shelf", a made-up Flask lending-library API adding late fees.
+-->
+<style>
+:root{--surface:#fff;--page:#f7f7f5;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--fill:#191919;--on:#fff;--radius:8px;
+--teal-f:#E1F5EE;--teal-s:#0F6E56;--teal-t:#085041;--teal-t2:#0F6E56;--amber-f:#FAEEDA;--amber-s:#854F0B;--amber-t:#633806;--amber-t2:#854F0B;--gray-f:#EFEFEF;--gray-s:#5E5E5E;--gray-t:#444;--gray-t2:#5E5E5E;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--fill:#efefef;--on:#191919;
+--teal-f:#085041;--teal-s:#5DCAA5;--teal-t:#E1F5EE;--teal-t2:#9FE1CB;--amber-f:#633806;--amber-s:#EF9F27;--amber-t:#FAEEDA;--amber-t2:#FAC775;--gray-f:#444;--gray-s:#B3B3B3;--gray-t:#EFEFEF;--gray-t2:#D1D1D1}}
+body{margin:0;background:var(--page);color:var(--text)}
+main{max-width:720px;margin:2rem auto;padding:1.25rem 1.5rem;background:var(--surface);border:.5px solid var(--border);border-radius:12px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.seg{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.seg button{font:inherit;cursor:pointer;border:0;font-size:13px;padding:6px 14px;background:transparent;color:var(--text2)}
+.seg button+button{border-left:.5px solid var(--border)}
+.seg button.on{background:var(--fill);color:var(--on)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.col{background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+.col h4{margin:0 0 6px;font-size:13px;font-weight:500}
+.li{font-size:12px;padding:3px 0;display:flex;gap:6px;align-items:flex-start;line-height:1.4;cursor:pointer}
+.li.no{color:var(--muted)}
+.li .ly{font-size:11px;color:var(--text2)}
+.sl{font-size:12px;color:var(--text2);margin:14px 0 6px}
+.lay{border:.5px dashed var(--border2);border-radius:var(--radius);padding:8px 12px;font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.lay.off{color:var(--muted);border-style:dotted}
+.box rect{stroke-width:.5}
+.teal rect{fill:var(--teal-f);stroke:var(--teal-s)}.teal .th{fill:var(--teal-t)}.teal .ts{fill:var(--teal-t2)}
+.amber rect{fill:var(--amber-f);stroke:var(--amber-s)}.amber .th{fill:var(--amber-t)}.amber .ts{fill:var(--amber-t2)}
+.gray rect{fill:var(--gray-f);stroke:var(--gray-s)}.gray .th{fill:var(--gray-t)}.gray .ts{fill:var(--gray-t2)}
+.th{font-size:14px;font-weight:500}.ts{font-size:12px}.lg{font-size:12px;fill:var(--text2)}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-top:.5px solid var(--border)}
+</style>
+</head>
+<body>
+<main>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<span style="font-size:14px;font-weight:500">This run</span>
+<div class="seg" id="fl"></div>
+<span id="note" style="font-size:12px;color:var(--text2)"></span>
+</div>
+<div class="cols" id="cols"></div>
+<div class="sl">The report, top to bottom</div>
+<div id="layers"></div>
+<div style="font-size:12px;color:var(--text2);margin-top:8px"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> After coding you can still add anything marked "later ok" from the report, for example "also run test strength". Items marked "before coding" need to be recorded while coding.</div>
+
+<div style="border-top:.5px solid var(--border);margin-top:1.5rem;padding-top:1rem">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14px;font-weight:500">Change map</div><span style="font-size:12px;color:var(--text2)">plain layer, in every report</span></div>
+<svg viewBox="0 0 640 230" width="100%" role="img" style="margin-top:8px"><title>Class diagram of the late fees change</title><desc>New classes Fee, FeeCalculator, NightlyFeeJob, ReminderMailer and FeesPage; changed Loan; unchanged Borrower.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#878787"/></marker></defs>
+<g stroke="#878787" stroke-width="1" fill="none" marker-end="url(#ar)">
+<path d="M130 60 L200 60"/><path d="M300 60 L370 60"/><path d="M250 80 L250 135"/><path d="M420 80 L420 135"/><path d="M520 155 L470 155"/><path d="M130 155 L200 155"/><path d="M300 155 L370 155"/>
+</g>
+<g class="box teal"><rect x="20" y="35" width="110" height="50" rx="4"/><text x="75" y="57" text-anchor="middle" class="th">FeesPage</text><text x="75" y="74" text-anchor="middle" class="ts">new · endpoint</text></g>
+<g class="box teal"><rect x="200" y="35" width="100" height="50" rx="4"/><text x="250" y="57" text-anchor="middle" class="th">Fee</text><text x="250" y="74" text-anchor="middle" class="ts">new · table</text></g>
+<g class="box teal"><rect x="370" y="35" width="120" height="50" rx="4"/><text x="430" y="57" text-anchor="middle" class="th">FeeCalculator</text><text x="430" y="74" text-anchor="middle" class="ts">new</text></g>
+<g class="box amber"><rect x="200" y="130" width="100" height="50" rx="4"/><text x="250" y="152" text-anchor="middle" class="th">Loan</text><text x="250" y="169" text-anchor="middle" class="ts">changed · due date</text></g>
+<g class="box teal"><rect x="370" y="130" width="100" height="50" rx="4"/><text x="420" y="152" text-anchor="middle" class="th">NightlyFeeJob</text><text x="420" y="169" text-anchor="middle" class="ts">new</text></g>
+<g class="box teal"><rect x="520" y="130" width="110" height="50" rx="4"/><text x="575" y="152" text-anchor="middle" class="th">ReminderMailer</text><text x="575" y="169" text-anchor="middle" class="ts">new</text></g>
+<g class="box gray"><rect x="20" y="130" width="110" height="50" rx="4"/><text x="75" y="152" text-anchor="middle" class="th">Borrower</text><text x="75" y="169" text-anchor="middle" class="ts">unchanged</text></g>
+<text x="20" y="215" class="lg">Teal new · amber changed · gray unchanged, shown for context</text>
+</svg>
+<div style="font-size:13px;margin-top:10px">
+<div class="row"><code>shelf/fees.py</code><span style="color:var(--text2)">new · 142 lines · REQ-02, REQ-03</span></div>
+<div class="row"><code>shelf/jobs/nightly.py</code><span style="color:var(--text2)">new · 88 lines · REQ-04</span></div>
+<div class="row"><code>shelf/models/loan.py</code><span style="color:var(--text2)">changed · +31 −4 · REQ-01</span></div>
+<div class="row" style="color:var(--text2)">+ 4 more files · reading order follows the arrows</div>
+</div>
+</div>
+</main>
+<script>
+const F=['Plain','Guided','Thorough','Custom'];
+const I=[
+['b','Plan and requirements',[1,1,1],'later ok'],
+['b','Kinds of risk and questions to confirm',[0,1,1],'before coding'],
+['b','Levels raised one step',[0,0,1],'before coding'],
+['w','Where each requirement lives in the code',[1,1,1],'later ok'],
+['w','Evidence per question',[0,1,1],'before coding'],
+['w','Retries and guesses logged',[0,0,1],'before coding'],
+['r','Change map: class diagram and file walk',[1,1,1],'later ok'],
+['r','Drift from the plan',[1,1,1],'later ok'],
+['r','Tour by question',[0,1,1],'before coding'],
+['r','Second opinion',[0,1,1],'later ok'],
+['r','Test strength and untested changes',[0,0,1],'later ok'],
+['r','Where it struggled, guesses',[0,0,1],'before coding']
+];
+let cur=1,base=1;const st=I.map(x=>x[2][1]);
+function setF(f){cur=f;base=f;I.forEach((x,i)=>st[i]=x[2][f]);render()}
+function render(){
+const fl=document.getElementById('fl');fl.innerHTML=F.map((f,i)=>`<button class="${cur==i?'on':''}" data-f="${i}">${f}</button>`).join('');
+fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=+b.dataset.f;if(f<3)setF(f)});
+document.getElementById('note').textContent=cur==3?'Based on '+F[base]+', with your changes':['Closest to reviewing by hand','Your usual','Everything on'][cur];
+const T={b:'Before coding',w:'While coding',r:'In the report'};
+document.getElementById('cols').innerHTML=Object.keys(T).map(k=>`<div class="col"><h4>${T[k]}</h4>${I.map((x,i)=>x[0]!=k?'':`<div class="li ${st[i]?'':'no'}" data-i="${i}"><i class="ti ti-${st[i]?'square-check':'square'}" aria-hidden="true"></i><span>${x[1]} <span class="ly">· ${x[3]}</span></span></div>`).join('')}</div>`).join('');
+document.querySelectorAll('.li[data-i]').forEach(e=>e.onclick=()=>{const i=+e.dataset.i;st[i]^=1;const m=[0,1,2].find(f=>I.every((x,j)=>x[2][f]==st[j]));cur=m===undefined?3:m;if(m!==undefined)base=m;render()});
+const lay=[['Look closer here',[10,11],'measurements'],['Tour by question',[8,9],'questions'],['Change map and file walk',[6,7],'plain, always']];
+document.getElementById('layers').innerHTML=lay.map(l=>{const on=l[1].some(i=>st[i]);return `<div class="lay ${on?'':'off'}"><span>${l[0]}</span><span style="font-size:11px">${on?l[2]:'not in this run'}</span></div>`}).join('');
+}
+render();
+</script>
+</body>
+</html>

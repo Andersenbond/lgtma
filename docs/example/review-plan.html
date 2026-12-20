@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually</title>
+<style>
+:root {
+  --bg: #f7f6f3; --fg: #1f2328; --muted: #646b74; --line: #dcdfe3; --card: #ffffff;
+  --accent: #5b4bd6; --code: #f1f0ec;
+  --ok: #1a7f37; --okbg: #dafbe1; --warn: #8a5a00; --warnbg: #fff3c4; --bad: #c4232f; --badbg: #ffe9e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141518; --fg: #e5e6e8; --muted: #9aa0a8; --line: #2f343b; --card: #1c1e22;
+    --accent: #a99bff; --code: #24272c;
+    --ok: #4ac26b; --okbg: #13281b; --warn: #e0a83a; --warnbg: #2c2412; --bad: #ff6b63; --badbg: #301517;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px;
+  max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+nav { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+nav .brand { display: block; font-weight: 650; margin-bottom: 14px; color: var(--fg); }
+nav a.item { display: block; color: var(--muted); text-decoration: none;
+  padding: 4px 0 4px 12px; border-left: 2px solid var(--line); }
+nav a.item:hover { color: var(--fg); border-color: var(--accent); }
+main { min-width: 0; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 10px; }
+details.section { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  margin: 18px 0; padding: 2px 22px 14px; }
+details.section > summary { cursor: pointer; font-size: 20px; font-weight: 650;
+  padding: 14px 0 10px; list-style: none; }
+details.section > summary::-webkit-details-marker { display: none; }
+details.section > summary::before { content: "\25B8"; display: inline-block; width: 1.1em;
+  color: var(--muted); transition: transform .15s; }
+details.section[open] > summary::before { transform: rotate(90deg); }
+h3 { font-size: 17px; margin: 24px 0 6px; }
+h4 { font-size: 16px; margin: 22px 0 2px; }
+h4 + p em:first-child { color: var(--muted); font-style: normal; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0;
+  display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code); font-weight: 600; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .87em; }
+pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+blockquote { margin: 10px 0; padding: 6px 14px; border-left: 3px solid var(--accent); color: var(--muted); }
+blockquote p { margin: 0; }
+.pill { display: inline-block; font-size: 12px; font-weight: 650; line-height: 1.6;
+  padding: 0 8px; border-radius: 999px; white-space: nowrap; }
+.ok { color: var(--ok); background: var(--okbg); }
+.warn { color: var(--warn); background: var(--warnbg); }
+.bad { color: var(--bad); background: var(--badbg); }
+.diagram { background: var(--card); text-align: center; margin: 14px 0; overflow-x: auto; }
+.note { color: var(--muted); font-size: 13px; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } }
+@media print { nav { display: none; } .layout { display: block; } details.section { break-inside: avoid-page; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav id="toc"><span class="brand">LGTM, Actually</span></nav>
+  <main id="out"><p class="note">Loading&hellip;</p></main>
+</div>
+<script type="text/markdown" id="src">
+# Review plan: cancellable index with progress
+
+Status: confirmed
+Confirmed: 2026-12-19 (after DEV-01)
+Re-planned for: DEV-01 (handler only sets an Event; the loop polls it)
+Previously confirmed: 2026-12-19
+Reviewer: standard (setup skipped)
+
+## Differs from your usual plan
+
+- Raised the cancellable worker and scanner to specialist (thread map), because the change adds a signal handler, an Event shared by three threads, and you asked about thread safety of cancel.
+- Raised index persistence to specialist (compatibility), because you asked about atomic save on Windows, and you raised persistence to specialist on persistent-todos.
+- Added power-loss review on index.json, because your profile's manager rule applies whenever persisted state is touched (the catalogue's "on a device" wording would not force it).
+- Added new versus reused components, because the plan has a `new, because` entry (SIGINT handler).
+- Security left out (below standard): the change adds no command channel or external input; Ctrl+C is a local signal.
+- DEV-01: RP-03 now checks the new design (handler only calls `cancel.set()`, loop polls a `stop` Event) instead of asking whether `loop.quit()` from the handler can re-enter the Queue lock; DEV-01 answers that (yes, it could). RP-03 gets a new test: call the handler while the loop and worker queue locks are held; it must return.
+- DEV-01: RP-04 hops redrawn (handler -> Event -> loop poll <=0.1 s -> `cmd_index` calls `worker.close()` + join); new evidence: worst-case stop time (poll + join timeout) against the 1 s budget.
+- DEV-01: docsearch/events.py added to reach (RP-02, RP-03); `EventLoop.run(stop=None)` must stay backwards compatible (existing tests/test_events.py and cmd_export).
+- DEV-01: REQ-06 tests now set the shared Event passed to the Scanner and IndexWorker constructors instead of calling `cancel()` (RP-01 records the mapping).
+- DEV-01 touches no persisted state, so no extra power-loss review. No new review points; still 7.
+
+## Parts and depth
+
+| Part | Depth | Why this depth |
+| --- | --- | --- |
+| Index command (cli.py, events.py run/stop) | standard | profile backend default; risks Save after cancel, Handler not restored, Progress breaks stdout |
+| Cancellable worker and scanner (indexer.py, scanner.py) | specialist | raised by risks Worker never wakes / Scanner blocks loop and concern thread safety of cancel |
+| Index persistence (index.py) | specialist | raised by concern atomic save on Windows; minimum power loss |
+| Docs (README.md) | skim | profile build/docs-like default; requirement coverage only |
+
+## Risks
+
+| Risk | REQ | Test | Review point |
+| --- | --- | --- | --- |
+| Save after cancel | REQ-02 | New test: `on_finished` already posted to the loop when cancel is set; index file unchanged | RP-04 (the ordering argument needs judgement) |
+| Worker never wakes | REQ-01 | REQ-01 test with slowed worker; REQ-06 test: idle worker blocked in `queue.get()` exits within 1 s after Event set + `close()` | RP-03 |
+| Scanner blocks loop | REQ-01 | REQ-01 test with slowed scanner; REQ-06 test: scanner stops emitting after Event set | RP-03 |
+| Handler deadlocks on Queue lock (DEV-01) | REQ-01 | New test: hold `loop._queue.mutex` and the worker queue's mutex, call the installed handler in a helper thread, it returns within 1 s | RP-03 (a real signal landing inside `get()` cannot be reproduced on demand) |
+| Handler not restored | REQ-01 | Test: `signal.getsignal(SIGINT)` equals the prior handler after normal, cancelled and failing `cmd_index` | RP-05 |
+| Progress race | REQ-05 | REQ-05 test (`2/2 files`) | RP-06 (thread of each draw needs judgement) |
+| Temp file left behind / rename fails on Windows | REQ-04 | REQ-04 test (json.dump raises); new test where `os.replace` raises leaves old file and no temp | RP-07 (open-file behaviour on Windows needs a manual check) |
+| Progress breaks stdout | REQ-05 | Test: stdout is exactly `indexed 2 files\n`, progress only on stderr | none: the test covers it (format also recorded in RP-06) |
+
+## Review points
+
+### RP-01 Requirement coverage
+- Part: all four · Depth: skim · Category: Correctness
+- Size: quick
+- Test: one acceptance test per REQ-01..06 as listed in plan.md (REQ-06 via the shared Event, per DEV-01)
+- Evidence the implementer records: entry point, code path and test name per REQ; for REQ-06, which constructor argument replaces `cancel()`; README section that documents Ctrl+C, exit 130 and the progress line.
+- Expected reach: cli.py::cmd_index, events.py::EventLoop.run, indexer.py, scanner.py, index.py::Index.save, README.md, all touched tests
+- Adds implementation work: no
+- Origin: minimum: requirement coverage at skim for every part
+
+### RP-02 New versus reused components
+- Part: Index command, worker and scanner · Depth: skim · Category: Reuse
+- Size: quick
+- Test: Reviewed, no test
+- Evidence the implementer records: each new piece (SIGINT handler, threading.Event, `stop` argument on EventLoop.run, Event checks in Scanner/IndexWorker, temp-file helper if any) with the existing thing it resembles (`_DONE` sentinel / `IndexWorker.close`, `EventLoop.quit`, ProgressReporter) and why it is or is not reused.
+- Expected reach: cli.py::cmd_index, events.py::EventLoop.run, indexer.py::IndexWorker, scanner.py::Scanner
+- Adds implementation work: no
+- Origin: minimum: new versus reused whenever the plan has a `new, because` entry
+
+### RP-03 Thread map of cancel
+- Part: worker and scanner, Index command · Depth: specialist · Category: Concurrency
+- Size: medium
+- Test: REQ-01 slowed-scanner and slowed-worker tests; REQ-06 tests; new handler-with-locks-held test; existing tests/test_events.py unchanged and passing
+- Evidence the implementer records: per context (signal handler, main/loop thread, worker) what it reads or writes: Event, loop queue, worker queue, Index; confirmation the handler only calls `cancel.set()` and nothing in the main thread calls `cancel.wait()`. Where the scanner and worker check `is_set()` and how often; how a blocked worker wakes (`close()` from `cmd_index` after `run` returns).
+- Expected reach: cli.py SIGINT handler, events.py::EventLoop.run, scanner.py::Scanner.run, indexer.py::IndexWorker.run/close
+- Adds implementation work: no
+- Origin: concern thread safety of cancel; risks Worker never wakes, Scanner blocks loop, Handler deadlocks on Queue lock (DEV-01)
+
+### RP-04 Cancel signal flow and the save decision
+- Part: Index command · Depth: standard · Category: Concurrency (signal flow)
+- Size: medium
+- Test: new test with `on_finished` posted before cancel; REQ-02 tests (existing file byte-identical, no file and no temp when none existed)
+- Evidence the implementer records: result of one manual real-terminal Ctrl+C run on a large folder (Windows); each hop from Ctrl+C to exit (handler, Event, loop poll, `close()`, join) and where `on_finished` checks the flag. What happens for Ctrl+C before scan, mid-index, after `finished` queued, and after save started (plan says save completes, exit 0). Poll interval, join timeout, and the worst-case total against the 1 s budget.
+- Expected reach: cli.py::cmd_index, cli.py::cmd_index.on_finished, cli.py::main, events.py::EventLoop.run
+- Adds implementation work: yes: one manual real-terminal Ctrl+C run, result recorded
+- Origin: risk Save after cancel; gap real-terminal Ctrl+C
+
+### RP-05 Exit paths of cmd_index
+- Part: Index command · Depth: standard · Category: Correctness (error handling)
+- Size: quick
+- Test: REQ-03 test (130 and `cancelled, index unchanged` on stderr); handler-restored test for normal, cancelled and exception paths
+- Evidence the implementer records: one line per exit (success, cancel, scan or worker error, save error, join timeout): what stderr/stdout show, the return code, and that the `finally` restores the previous SIGINT handler.
+- Expected reach: cli.py::cmd_index, cli.py::main
+- Adds implementation work: no
+- Origin: risk Handler not restored
+
+### RP-06 Progress: thread and format
+- Part: Index command · Depth: standard · Category: Concurrency (signal flow) / Correctness (output format)
+- Size: quick
+- Test: REQ-05 test (`2/2 files` on stderr); stdout-exact test
+- Evidence the implementer records: which thread calls `ProgressReporter.start/advance/finish` and through which connection; why `start(total)` cannot run after an `advance`; progress line format, stream, and how skipped files are counted.
+- Expected reach: cli.py::cmd_index progress wiring, progress.py::ProgressReporter (used as is)
+- Adds implementation work: no
+- Origin: risks Progress race, Progress breaks stdout
+
+### RP-07 Atomic save on Windows and power loss
+- Part: Index persistence · Depth: specialist · Category: Data (compatibility) / Embedded (power loss)
+- Size: medium
+- Test: REQ-04 test; new test with `os.replace` raising. Manual on Windows: hold `index.json` open in another process, run `index`, record the outcome
+- Evidence the implementer records: temp file name and folder, cleanup on each failure, what the user sees if `os.replace` raises (e.g. PermissionError when the file is open). Whether the data is flushed/fsynced before the rename and what a power cut can leave behind (old file, new file, orphan temp).
+- Expected reach: index.py::Index.save, tests/test_index.py
+- Adds implementation work: yes: one manual Windows run with the file held open, result recorded
+- Origin: concern atomic save on Windows; risk Temp file left behind; minimum: power-loss review when persisted state is touched
+
+## Totals
+
+- Review points: 7 · paired with a test: 6 · adding implementation work: 2
+- Total review size: medium (4 quick, 3 medium, 0 deep)
+
+## Planned coverage (estimate, before any code)
+
+Estimated from the files each review point and test is expected to reach; the real figure
+comes after implementation.
+
+Headline: ~95% of expected changed lines inside at least one review point or its test.
+
+| Code area | Estimated coverage | Not reached |
+| --- | --- | --- |
+| cli.py (cmd_index) | ~95% | argparse help text, if changed |
+| events.py (EventLoop.run `stop`) | ~100% | — |
+| indexer.py, scanner.py | ~100% | — |
+| index.py | ~100% | — |
+| README.md | ~80% (RP-01 only) | wording beyond the Ctrl+C/progress section |
+| tests | reached as paired tests | — |
+
+| Concern | State | Points or reason |
+| --- | --- | --- |
+| Memory | skipped on purpose | no new allocation pattern; desktop CLI |
+| Timing | covered | RP-03, RP-04 (1 s budget, poll interval, join timeout, scanner check interval) |
+| Concurrency | covered | RP-03, RP-04, RP-06 |
+| Security | skipped on purpose | no external input or command channel added |
+| Error handling | covered | RP-05, RP-07 |
+| UI states | covered | RP-05, RP-06 (progress, cancelled message, exit code) |
+| Accessibility | skipped on purpose | plain-text CLI output |
+| Compatibility | covered | RP-07 (Windows rename); RP-03 (`EventLoop.run()` without `stop` unchanged); index.json format unchanged |
+
+## Gaps
+
+| Gap | Kind | Reason or proposal |
+| --- | --- | --- |
+| Ctrl+C on POSIX (only Windows machine) | skipped on purpose | no POSIX machine; in-process SIGINT test runs on both; reviewer is asked about a real-terminal POSIX run |
+| Real-terminal Ctrl+C on a large folder (REQ-01 manual check) | covered | manual Windows run recorded under RP-04 (adds implementation work) |
+| Real SIGINT landing inside `queue.get()` | covered (proxy) | not reproducible on demand; the locks-held handler test plus RP-03 evidence stand in for it |
+| Second Ctrl+C while cancelling | skipped on purpose | plan does not define it; RP-05 records what happens |
+
+## Out of scope, worth considering
+
+Not part of the plan and not reviewed. Changing the design means going back to design.
+
+- Leftover temp file cleanup on the next run: a power cut mid-save can orphan the temp file and nothing removes it.
+- Second Ctrl+C forces immediate exit: common CLI convention if the 1 s join is ever too slow.
+
+## Suggested diagrams
+
+- Sequence (Ctrl+C to exit across signal handler, loop thread, worker): after DEV-01 the cancel goes handler -> Event -> loop poll -> `close()` -> join, plus a queued `on_finished`; one picture answers RP-03 and RP-04 faster than prose. Adds work: hops recorded while coding (already the RP-04 evidence).
+- Not suggested: state machine (cancel has two states), block (no new module; events.py only gains an argument), class (no new classes), signal map (only two new queued connections).
+</script>
+<script type="module">
+// The Markdown above was embedded by render.sh with "</script" escaped as "<\/script".
+const src = document.getElementById('src').textContent.replace(/<\\\/script/gi, '</script').trim();
+const out = document.getElementById('out');
+const toc = document.getElementById('toc');
+
+function note(text) {
+  const p = document.createElement('p');
+  p.className = 'note';
+  p.textContent = text;
+  return p;
+}
+
+let marked;
+try {
+  ({ marked } = await import('https://cdn.jsdelivr.net/npm/marked@12/lib/marked.esm.js'));
+} catch (e) {
+  const pre = document.createElement('pre');
+  pre.textContent = src;
+  out.replaceChildren(note('Could not load the page renderer (no internet?). Showing the plain file.'), pre);
+}
+
+if (marked) {
+  const html = document.createElement('div');
+  html.innerHTML = marked.parse(src);
+  out.replaceChildren();
+
+  // One collapsible card per "## " section, with a side menu.
+  let current = out, n = 0;
+  for (const node of [...html.childNodes]) {
+    if (node.nodeName === 'H1') document.title = node.textContent + ' \u00b7 LGTM, Actually';
+    if (node.nodeName === 'H2') {
+      const d = document.createElement('details');
+      d.className = 'section';
+      d.open = true;
+      d.id = 'section-' + (++n);
+      const s = document.createElement('summary');
+      s.textContent = node.textContent;
+      d.append(s);
+      out.append(d);
+      current = d;
+      const a = document.createElement('a');
+      a.className = 'item';
+      a.href = '#' + d.id;
+      a.textContent = node.textContent;
+      a.addEventListener('click', () => { d.open = true; });
+      toc.append(a);
+      continue;
+    }
+    current.append(node);
+  }
+
+  // Status words become coloured labels (not inside code).
+  const re = /\bFLAG\b|Evidence found|Evidence missing|Not covered|Possible duplicate|Status: confirmed|Status: proposed/g;
+  const kind = t => (t === 'FLAG' ? 'bad' : t === 'Evidence found' || t === 'Status: confirmed' ? 'ok' : 'warn');
+  const walker = document.createTreeWalker(out, NodeFilter.SHOW_TEXT, {
+    acceptNode: t => (t.parentElement.closest('code, pre, summary') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const t of texts) {
+    const s = t.nodeValue;
+    re.lastIndex = 0;
+    if (!re.test(s)) continue;
+    re.lastIndex = 0;
+    const frag = document.createDocumentFragment();
+    let i = 0, m;
+    while ((m = re.exec(s))) {
+      frag.append(s.slice(i, m.index));
+      const span = document.createElement('span');
+      span.className = 'pill ' + kind(m[0]);
+      span.textContent = m[0];
+      frag.append(span);
+      i = m.index + m[0].length;
+    }
+    frag.append(s.slice(i));
+    t.replaceWith(frag);
+  }
+
+  // Mermaid diagrams.
+  const blocks = [...out.querySelectorAll('pre code.language-mermaid')];
+  if (blocks.length) {
+    for (const c of blocks) {
+      const d = document.createElement('div');
+      d.className = 'diagram mermaid';
+      // A ";" in a label ends the statement in Mermaid; write it as an entity after the
+      // first ":" of a line (message and note text).
+      d.textContent = c.textContent.split('\n')
+        .map(l => { const i = l.indexOf(':'); return i < 0 ? l : l.slice(0, i + 1) + l.slice(i + 1).replaceAll(';', '#59;'); })
+        .join('\n');
+      d.dataset.source = c.textContent;
+      c.parentElement.replaceWith(d);
+    }
+    let mermaid;
+    try {
+      ({ default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'));
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' });
+    } catch (e) { /* offline: handled below */ }
+    let k = 0;
+    for (const d of [...out.querySelectorAll('.mermaid')]) {
+      let why = 'Diagram could not be drawn (no internet?). Its text:';
+      if (mermaid) {
+        try {
+          d.innerHTML = (await mermaid.render('lgtm-diagram-' + (++k), d.textContent)).svg;
+          continue;
+        } catch (e) {
+          why = 'Diagram has a syntax error, so it is shown as text:';
+          document.getElementById('dlgtm-diagram-' + k)?.remove();
+        }
+      }
+      const pre = document.createElement('pre');
+      pre.textContent = d.dataset.source;
+      d.replaceWith(note(why), pre);
+    }
+  }
+}
+</script>
+</body>
+</html>

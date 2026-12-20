@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: deviation confirmation (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup (see docs/ui-design.md, "Deviation confirmation"). The card shown when the
+  implementer departs from the plan in a way that touches the review; below it, the one-line
+  forms for a logged-only change and for a change that goes back to design.
+  Example content: "shelf", a made-up Flask lending-library API adding late fees.
+  In the desktop app the buttons call sendPrompt(); as a plain file they show the reply text.
+-->
+<style>
+:root{--surface:#fff;--page:#f7f7f5;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--fill:#191919;--on:#fff;--accent:#185fa5;--warn:#854f0b;--ok:#3b6d11;--danger:#a32d2d;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--fill:#efefef;--on:#191919;--accent:#85b7eb;--warn:#fac775;--ok:#97c459;--danger:#f09595}}
+body{margin:0;background:var(--page);color:var(--text)}
+main{max-width:720px;margin:2rem auto;padding:0 1rem}
+a{color:var(--accent)}
+button{font:inherit;font-size:14px;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 14px}
+input[type=text]{font:inherit;font-size:14px;box-sizing:border-box;height:36px;padding:0 10px;border:.5px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text)}
+.card{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 12px;font-size:13px;margin:12px 0}
+.kv .k{color:var(--text2)}
+.ch{display:flex;align-items:center;gap:10px;font-size:13px;padding:8px 0;border-top:.5px solid var(--border)}
+.mk{width:18px;text-align:center;font-weight:500}
+.seg{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden;flex-shrink:0}
+.seg button{border:0;border-radius:0;font-size:12px;padding:3px 8px;color:var(--text2)}
+.seg button+button{border-left:.5px solid var(--border)}
+.seg button.on{background:var(--fill);color:var(--on)}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.mini{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.cap{font-size:12px;color:var(--text2);margin:1.25rem 0 6px}
+.primary{background:var(--fill);color:var(--on);border:0}
+pre{white-space:pre-wrap;font-size:12px;background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<div style="display:flex;align-items:center;gap:10px">
+<i class="ti ti-player-pause" style="font-size:20px;color:var(--warn)" aria-hidden="true"></i>
+<div style="flex:1"><div style="font-size:15px;font-weight:500">Coding paused: a change from the plan</div>
+<div style="font-size:12px;color:var(--text2)">Late fees and due-date reminders · change 1 of this run</div></div>
+<a href="#" style="font-size:13px">Full plan</a>
+</div>
+<div class="kv">
+<span class="k">Plan said</span><span>Fees are added once a night by the nightly job.</span>
+<span class="k">Did instead</span><span>Fees are also worked out when a late book is returned, and charged then.</span>
+<span class="k">Why</span><span>A borrower returning a late book at the desk should pay before leaving, not get a bill the next morning.</span>
+<span class="k">For users</span><span>Borrowers see the fee at the desk. Nothing else changes for them.</span>
+</div>
+<div style="font-size:14px;font-weight:500;margin:4px 0 2px">What changes in the review</div>
+<div style="font-size:12px;color:var(--text2);margin-bottom:4px">Fees can now be written from two places at once.</div>
+<div id="chg"></div>
+<div id="err" style="font-size:12px;color:var(--danger)"></div>
+<div style="margin-top:12px"><input id="say" type="text" placeholder="Charge at the desk, but let the nightly job skip returned loans" style="width:100%"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap">
+<button id="back">Follow the plan instead</button>
+<button id="talk">Send my note</button>
+<button id="ok" class="primary">Accept and continue</button>
+</div>
+<div id="out"></div>
+</div>
+
+<div class="cap">Smaller changes don't pause coding</div>
+<div class="mini"><i class="ti ti-notes" style="font-size:18px;color:var(--text2)" aria-hidden="true"></i>
+<div style="flex:1"><span style="font-weight:500">Logged:</span> the reminder email uses the library's existing mail template instead of a new one. <span style="color:var(--text2)">No review question affected.</span></div><span class="tag">change 2</span></div>
+
+<div class="cap">Changes to what the feature does stop and go back to design</div>
+<div class="mini"><i class="ti ti-arrow-back-up" style="font-size:18px;color:var(--danger)" aria-hidden="true"></i>
+<div style="flex:1"><span style="font-weight:500">Needs a design decision:</span> waiving a fee would also need a reason, which the plan doesn't ask for. <span style="color:var(--text2)">This adds a requirement, so the plan and the review are redone with you.</span></div><span class="tag">change 3</span></div>
+</main>
+<script>
+const L=['Off','Quick look','Normal','Close'];
+const C=[
+{t:'lv',nm:'Things happening at once',a:2,why:'A return and the nightly job can now both charge the same loan.'},
+{t:'add',txt:'Can a desk return and the nightly job both charge the same late day?',tag:'new question · with a test'},
+{t:'mod',txt:'Can a fee be charged twice, or lost, if the nightly job stops halfway?',tag:'now also covers desk returns'},
+{t:'test',txt:'Return a late book while the nightly job runs; exactly one fee per day',tag:'new test'}
+];
+let lv=3;
+function render(){
+const el=document.getElementById('chg');
+el.innerHTML=C.map(c=>{
+if(c.t=='lv')return `<div class="ch"><span class="mk" style="color:var(--accent)">↑</span><div style="flex:1"><div>${c.nm}: ${L[c.a].toLowerCase()} → <b style="font-weight:500">${L[lv].toLowerCase()}</b></div><div style="font-size:12px;color:var(--text2)">${c.why}</div></div><div class="seg">${L.slice(1).map((l,j)=>`<button class="${lv==j+1?'on':''}" data-l="${j+1}">${l}</button>`).join('')}</div></div>`;
+const m={add:['+','var(--ok)'],mod:['~','var(--warn)'],test:['+','var(--ok)']}[c.t];
+return `<div class="ch"><span class="mk" style="color:${m[1]}">${m[0]}</span><span style="flex:1">${c.txt}</span><span class="tag">${c.tag}</span></div>`}).join('');
+el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lv=+b.dataset.l;render()});
+}
+function reply(text){if(typeof sendPrompt==='function'){sendPrompt(text);return}
+const out=document.getElementById('out');out.innerHTML='<div style="font-size:13px;color:var(--text2);margin-top:12px">In the app this goes into your reply:</div>';
+const pre=document.createElement('pre');pre.textContent=text;out.appendChild(pre)}
+render();
+document.getElementById('ok').onclick=()=>reply(lv==3?'Accept change 1 and continue.':'Accept change 1, but set things happening at once to '+L[lv].toLowerCase()+'.');
+document.getElementById('back').onclick=()=>reply('Undo change 1: follow the plan, fees only from the nightly job.');
+const say=document.getElementById('say'),err=document.getElementById('err');
+say.oninput=()=>err.textContent='';
+document.getElementById('talk').onclick=()=>{const v=say.value.trim();if(!v){err.textContent='Write a note first.';return}reply('About change 1: '+v)};
+</script>
+</body>
+</html>

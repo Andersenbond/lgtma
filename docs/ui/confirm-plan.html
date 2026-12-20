@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: confirm the review plan (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup of the review plan confirmation view (see docs/ui-design.md).
+  Example content: "shelf", a made-up Flask API for a lending library, adding late fees and
+  due-date reminder emails. In the desktop app this renders as an inline widget and the
+  Confirm button calls sendPrompt(); opened as a plain file, it shows the reply text instead.
+-->
+<style>
+:root{--surface:#fff;--page:#f7f7f5;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--fill:#191919;--on:#fff;--accent:#185fa5;--warn:#854f0b;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--fill:#efefef;--on:#191919;--accent:#85b7eb;--warn:#fac775}}
+body{margin:0;background:var(--page);color:var(--text)}
+main{max-width:720px;margin:2rem auto;padding:1.25rem 1.5rem;background:var(--surface);border:.5px solid var(--border);border-radius:12px}
+button{font:inherit;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 14px}
+input[type=text]{font:inherit;width:100%;box-sizing:border-box;height:36px;padding:0 10px;border:.5px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text)}
+a{color:var(--accent)}
+.rk{border-top:.5px solid var(--border);padding:12px 0}
+.rk:last-of-type{border-bottom:.5px solid var(--border)}
+.hd{display:flex;align-items:center;gap:12px}
+.seg{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden;flex-shrink:0}
+.seg button{border:0;border-radius:0;font-size:12px;padding:4px 9px;color:var(--text2)}
+.seg button+button{border-left:.5px solid var(--border)}
+.seg button.on{background:var(--fill);color:var(--on)}
+.q{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:6px 0 6px 32px}
+.q input{margin-top:3px}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.off .nm,.off .ds{color:var(--muted)}
+.chev{border:0;padding:2px;color:var(--text2)}
+.hint{font-size:12px;color:var(--accent);padding:4px 0 0 32px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tile{background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+.tile div{font-size:12px;color:var(--text2)}
+.tile b{font-size:20px;font-weight:500}
+.primary{background:var(--fill);color:var(--on);border:0}
+pre{white-space:pre-wrap;font-size:12px;background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+</style>
+</head>
+<body>
+<main>
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px">
+<div><div style="font-size:16px;font-weight:500">Late fees and due-date reminders</div><div style="font-size:13px;color:var(--text2)">What will be checked before you accept this change</div></div>
+<a style="font-size:13px;white-space:nowrap" href="#"><i class="ti ti-external-link" aria-hidden="true"></i> Full page</a>
+</div>
+<div class="tiles">
+<div class="tile"><div>Questions</div><b id="s-q"></b></div>
+<div class="tile"><div>Close checks</div><b id="s-c"></b></div>
+<div class="tile"><div>Backed by a test</div><b id="s-t"></b></div>
+<div class="tile"><div>Open gaps</div><b id="s-g"></b></div>
+</div>
+<div id="list"></div>
+<div style="font-size:13px;color:var(--text2);padding:10px 0"><i class="ti ti-check" aria-hidden="true"></i> Always checked: every requirement has code and a test that proves it.</div>
+<div style="margin-top:8px"><div style="font-size:14px;font-weight:500;margin-bottom:6px">Not covered yet</div><div id="gaps"></div></div>
+<div style="margin-top:16px"><div style="font-size:14px;font-weight:500;margin-bottom:6px">Anything else to check?</div>
+<input id="own" type="text" placeholder="Fees must never go above the price of the book"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px">
+<span id="chg" style="font-size:13px;color:var(--text2)">No changes</span>
+<button id="go" class="primary">Confirm plan</button></div>
+<div id="out"></div>
+</main>
+<script>
+const L=['Off','Quick look','Normal','Close'];
+const K=[
+{ic:'clock',nm:'Time logic',lv:3,ds:'A book becomes late at the end of its due day; fees add up per day across time zones and clock changes.',qs:[['Is a book late exactly at the end of its due day, in the library\u2019s time zone?',1],['Are late fees right across a daylight-saving change?',1]]},
+{ic:'database',nm:'Data safety',lv:3,ds:'A new fee record per loan, filled in by a nightly job; existing loans get a due date on upgrade.',note:'Close, as in your last change with money',qs:[['Can a fee be charged twice, or lost, if the nightly job stops halfway?',1],['Do existing loans get sensible due dates after the upgrade?',1]]},
+{ic:'arrows-shuffle',nm:'Things happening at once',lv:2,ds:'A borrower can return a book while the nightly job is adding its fee.',qs:[['Can a return and the nightly fee job clash on the same loan?',0]]},
+{ic:'shield',nm:'Security',lv:2,ds:'A new fees page takes a borrower id from the request, and staff can waive fees.',min:'Kept because the change adds an endpoint that takes ids from outside.',qs:[['Can a borrower see or waive someone else\u2019s fees?',1]]},
+{ic:'alert-triangle',nm:'Error handling',lv:2,ds:'Reminder emails go through an outside mail server that can be slow or down.',qs:[['What happens to reminders when the mail server is down?',1]]},
+{ic:'user',nm:'Your concern',lv:2,ds:'From the design talk: borrowers must not get the same reminder twice.',own:1,qs:[['Is the same reminder ever emailed twice?',1]]},
+{ic:'recycle',nm:'Reuse',lv:1,ds:'New pieces: fee calculator, nightly job, email sender, fees page.',qs:[['What is new code, and why couldn\u2019t existing code do it?',0]]},
+{ic:'app-window',nm:'Screen states',lv:0,why:'API only; the change adds no screens.',qs:[]},
+{ic:'cpu',nm:'Memory',lv:0,why:'One nightly pass over open loans, a few thousand rows.',qs:[]},
+{ic:'accessible',nm:'Accessibility',lv:0,why:'No screens in this change; the email is plain text.',qs:[]}
+];
+const orig=K.map(k=>k.lv);const open={1:true};
+const G=[{t:'Wording and layout of the reminder email',a:null},{t:'Fee job on a server whose clock is in another time zone',a:null}];
+function hint(i){const a=orig[i],b=K[i].lv;if(a==b)return'';
+if(b==0)return'Its questions are dropped; the tour will say this was not checked.';
+if(a==0)return'A question will be added for this before coding starts.';
+if(b==3)return'The implementer records more evidence while coding; the tour looks at it closely.';
+if(b>a)return'The tour looks at this more carefully.';
+return'Less evidence is recorded; the tour gives it a lighter look.';}
+function render(){
+const el=document.getElementById('list');el.innerHTML='';
+K.forEach((k,i)=>{const d=document.createElement('div');d.className='rk'+(k.lv?'':' off');
+const desc=k.lv?k.ds:'Off: '+k.why;const n=k.qs.length;const h=hint(i);
+d.innerHTML=`<div class="hd"><i class="ti ti-${k.ic}" style="font-size:20px;color:var(--text2)" aria-hidden="true"></i>
+<div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="nm" style="font-size:14px;font-weight:500">${k.nm}</span>${k.min?'<span class="tag"><i class="ti ti-lock" aria-hidden="true"></i> minimum</span>':''}${k.own?'<span class="tag">yours</span>':''}${k.note&&!h?`<span class="tag">${k.note}</span>`:''}</div>
+<div class="ds" style="font-size:13px;color:var(--text2)">${desc}</div></div>
+<div class="seg">${L.map((l,j)=>`<button class="${k.lv==j?'on':''}" data-i="${i}" data-j="${j}">${l}</button>`).join('')}</div>
+${n?`<button class="chev" data-x="${i}" aria-label="Show questions"><i class="ti ti-chevron-${open[i]?'up':'down'}"></i></button>`:'<span style="width:22px"></span>'}</div>
+${h?`<div class="hint"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Was ${L[orig[i]].toLowerCase()}. ${h}</div>`:''}
+<div id="m${i}" style="font-size:12px;color:var(--warn);padding-left:32px"></div>
+${open[i]&&n?k.qs.map((q,qi)=>`<label class="q"><input type="checkbox" ${q[2]===false?'':'checked'} ${k.lv?'':'disabled'} data-q="${i}-${qi}"><span style="flex:1">${q[0]}</span><span class="tag">${q[1]?'with a test':'judgement only'}</span></label>`).join(''):''}`;
+el.appendChild(d);});
+el.querySelectorAll('.seg button[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,k=K[i];
+if(k.min&&j==0&&!k.warned){k.warned=1;render();document.getElementById('m'+i).textContent=k.min+' Click Off again to turn it off anyway.';return}
+k.lv=j;render()});
+el.querySelectorAll('.chev').forEach(b=>b.onclick=()=>{open[b.dataset.x]=!open[b.dataset.x];render()});
+el.querySelectorAll('[data-q]').forEach(c=>c.onchange=()=>{const[i,qi]=c.dataset.q.split('-');K[i].qs[qi][2]=c.checked;stats()});
+const g=document.getElementById('gaps');g.innerHTML='';
+G.forEach((x,i)=>{const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0';
+r.innerHTML=`<span style="flex:1">${x.t}</span><div class="seg"><button class="${x.a=='test'?'on':''}" data-g="${i}" data-a="test">Add a test</button><button class="${x.a=='skip'?'on':''}" data-g="${i}" data-a="skip">Skip on purpose</button></div>`;g.appendChild(r)});
+g.querySelectorAll('button').forEach(b=>b.onclick=()=>{G[b.dataset.g].a=b.dataset.a;render()});
+stats();}
+function stats(){let q=1,c=0,t=1;K.forEach((k,i)=>{if(!k.lv)return;if(k.lv==3)c++;if(orig[i]==0)q++;k.qs.forEach(x=>{if(x[2]!==false){q++;if(x[1])t++}})});
+document.getElementById('s-q').textContent=q;document.getElementById('s-c').textContent=c;document.getElementById('s-t').textContent=t;
+document.getElementById('s-g').textContent=G.filter(x=>!x.a).length;
+const ch=changes();document.getElementById('chg').textContent=ch.length?ch.length+' change'+(ch.length>1?'s':''):'No changes';}
+function changes(){const o=[];K.forEach((k,i)=>{if(k.lv!=orig[i])o.push(k.nm+': '+L[orig[i]].toLowerCase()+' \u2192 '+L[k.lv].toLowerCase());k.qs.forEach(x=>{if(x[2]===false&&k.lv)o.push('Drop: '+x[0])})});
+G.forEach(x=>{if(x.a)o.push((x.a=='test'?'Add a test: ':'Skip on purpose: ')+x.t)});return o}
+document.getElementById('go').onclick=()=>{const o=changes();const own=document.getElementById('own').value.trim();if(own)o.push('Also check: '+own);
+const text=o.length?'Confirm the review plan with these changes:\n- '+o.join('\n- '):'Confirm the review plan as proposed.';
+if(typeof sendPrompt==='function'){sendPrompt(text);return}
+const out=document.getElementById('out');out.innerHTML='<div style="font-size:13px;color:var(--text2);margin-top:16px">In the app this goes into your reply:</div>';
+const pre=document.createElement('pre');pre.textContent=text;out.appendChild(pre)};
+render();
+</script>
+</body>
+</html>

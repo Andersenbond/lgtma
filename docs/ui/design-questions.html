@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGTM, Actually: shape the change (mockup)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<!--
+  Agreed mockup (see docs/ui-design.md, "Design questions"). The design step at the start of
+  a change: questions with suggested answers pre-picked, draft requirements that update with
+  the answers, risks spotted, out of scope, and the run flavour.
+  Example content: "shelf", a made-up Flask lending-library API adding late fees.
+  In the desktop app "Write the plan" calls sendPrompt(); as a plain file it shows the text.
+-->
+<style>
+:root{--surface:#fff;--page:#f7f7f5;--text:#1a1a1a;--text2:#666;--muted:#999;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--fill:#191919;--on:#fff;--accent:#185fa5;--accbg:#e6f1fb;--accf:#378add;--danger:#a32d2d;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--page:#141414;--text:#eee;--text2:#999;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--fill:#efefef;--on:#191919;--accent:#85b7eb;--accbg:rgba(55,138,221,.15);--danger:#f09595}}
+body{margin:0;background:var(--page);color:var(--text)}
+main{max-width:720px;margin:2rem auto;padding:1.25rem 1.5rem;background:var(--surface);border:.5px solid var(--border);border-radius:12px}
+button{font:inherit;font-size:14px;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 14px}
+input[type=text]{font:inherit;font-size:14px;box-sizing:border-box;height:36px;padding:0 10px;border:.5px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text)}
+.sec{font-size:14px;font-weight:500;margin:18px 0 6px}
+.qq{border-top:.5px solid var(--border);padding:10px 0}
+.qt{font-size:14px;margin-bottom:6px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border:.5px solid var(--border);border-radius:var(--radius);margin-bottom:4px;cursor:pointer;font-size:13px}
+.opt.on{border:1.5px solid var(--accf);padding:5.5px 9.5px}
+.opt .w{font-size:12px;color:var(--text2)}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.ta,.chg{background:var(--accbg);color:var(--accent)}
+.chg{font-size:11px;padding:1px 6px;border-radius:var(--radius)}
+.rq{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:.5px solid var(--border);font-size:13px}
+.rq.off span.b{text-decoration:line-through;color:var(--muted)}
+.ib{background:none;border:0;padding:0 2px;color:var(--text2)}
+.seg{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.seg button{border:0;border-radius:0;font-size:12px;padding:4px 10px;color:var(--text2)}
+.seg button+button{border-left:.5px solid var(--border)}
+.seg button.on{background:var(--fill);color:var(--on)}
+.primary{background:var(--fill);color:var(--on);border:0}
+pre{white-space:pre-wrap;font-size:12px;background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+</style>
+</head>
+<body>
+<main>
+<div style="font-size:16px;font-weight:500">Shape the change</div>
+<div style="font-size:13px;color:var(--text2)">"Add late fees and due-date reminder emails" · touches loans, the fees API, a new nightly job, email</div>
+<div class="sec">Questions that change the design</div>
+<div id="qs"></div>
+<div class="sec" style="display:flex;justify-content:space-between;align-items:baseline">What will be built <span style="font-size:12px;font-weight:400;color:var(--text2)">updates with your answers</span></div>
+<div id="rq"></div>
+<div style="display:flex;gap:8px;margin-top:8px"><input id="add" type="text" placeholder="Staff can see a list of all unpaid fees" style="flex:1"><button id="addb">Add</button></div>
+<div id="err" style="font-size:12px;color:var(--danger)"></div>
+<div class="sec">Risks spotted</div>
+<div style="font-size:13px;color:var(--text2);margin-bottom:4px">These shape the review plan. Nothing to answer here.</div>
+<div id="rk" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+<div class="sec">Not part of this change</div>
+<div style="font-size:13px;color:var(--text2)">Paying fees online · SMS reminders · Fees for lost books</div>
+<div class="sec">This run</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="seg" id="fl"></div><span id="fln" style="font-size:12px;color:var(--text2)"></span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px">
+<span id="sum" style="font-size:13px;color:var(--text2)"></span>
+<button id="go" class="primary">Write the plan</button></div>
+<div id="out"></div>
+</main>
+<script>
+const QS=[
+{t:'When does a book count as late?',o:[['End of its due day, in the library\u2019s time zone','Matches what borrowers expect; one rule for every branch.'],['24 hours after it was due','Simpler to compute, but a book due at 18:00 is late at 18:00 the next day.']],a:0},
+{t:'How much is the fee?',o:[['A flat amount per day, capped at the book\u2019s price','Common in libraries; never more than replacing the book.'],['A flat amount per day, no cap','Simplest, but long loans can cost more than the book.']],a:0},
+{t:'When are fees charged?',o:[['Once a night by a background job','One place writes fees, so nothing is charged twice.'],['Nightly, and also when a late book is returned at the desk','Borrowers pay before leaving; two places write fees, so the review looks closer at that.']],a:0},
+{t:'When are reminder emails sent?',o:[['Two days before the due date, and on the first late day','Gives a chance to return on time; one late notice only.'],['Only once the book is late','Fewer emails; no warning beforehand.']],a:0}
+];
+const OFF={},ADDED=[];let fl=1;const prevA=QS.map(q=>q.a);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function reqs(){const a=QS.map(q=>q.a);return [
+['A book is late '+(a[0]==0?'from the end of its due day, in the library\u2019s time zone.':'24 hours after it was due.'),0],
+['Late books cost a flat amount per day'+(a[1]==0?', never more than the book\u2019s price.':'.'),1],
+[a[2]==0?'Fees are charged once a night by a background job.':'Fees are charged nightly, and at the desk when a late book is returned.',2],
+[a[3]==0?'Borrowers get an email two days before the due date and on the first late day.':'Borrowers get an email on the first late day.',3],
+['Existing loans get a due date when the upgrade runs.',-1],
+['Borrowers see only their own fees; staff can waive a fee.',-1]].concat(ADDED.map(x=>[x,-2]))}
+function render(){
+document.getElementById('qs').innerHTML=QS.map((q,i)=>`<div class="qq"><div class="qt">${i+1}. ${q.t}</div>${q.o.map((o,j)=>`<div class="opt ${q.a==j?'on':''}" data-q="${i}" data-o="${j}"><i class="ti ti-${q.a==j?'circle-dot':'circle'}" style="margin-top:2px" aria-hidden="true"></i><div style="flex:1"><div>${o[0]} ${j==0?'<span class="tag ta">suggested</span>':''}</div><div class="w">${o[1]}</div></div></div>`).join('')}</div>`).join('');
+document.querySelectorAll('.opt').forEach(e=>e.onclick=()=>{QS[+e.dataset.q].a=+e.dataset.o;render()});
+const rs=reqs();
+document.getElementById('rq').innerHTML=rs.map((r,i)=>{const changed=r[1]>=0&&QS[r[1]].a!=prevA[r[1]];return `<div class="rq ${OFF[i]?'off':''}"><span class="tag">REQ-${String(i+1).padStart(2,'0')}</span><span class="b" style="flex:1">${esc(r[0])} ${changed?'<span class="chg">from your answer</span>':''}${r[1]==-2?' <span class="chg">yours</span>':''}</span><button class="ib" data-r="${i}" aria-label="${OFF[i]?'Keep':'Not now'}" title="${OFF[i]?'Keep':'Not now'}"><i class="ti ti-${OFF[i]?'arrow-back-up':'x'}"></i></button></div>`}).join('');
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{OFF[b.dataset.r]=!OFF[b.dataset.r];render()});
+const rk=['Time zones and clock changes','Charging a fee twice','Mail server down','Seeing someone else\u2019s fees','Old loans without a due date'];
+if(QS[2].a==1)rk.splice(2,0,'Desk and nightly job charging at once');
+document.getElementById('rk').innerHTML=rk.map(x=>`<span class="tag">${x}</span>`).join('');
+const F=['Plain','Guided','Thorough'];
+document.getElementById('fl').innerHTML=F.map((f,i)=>`<button class="${fl==i?'on':''}" data-f="${i}">${f}</button>`).join('');
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fl=+b.dataset.f;render()});
+document.getElementById('fln').textContent=['Next: only "Plan OK?", then coding. Report: change map and file walk.','Your usual. Next: confirm the kinds of risk and questions.','Next: confirm the review; every report analysis is on.'][fl];
+const ch=QS.filter((q,i)=>q.a!=prevA[i]).length+Object.values(OFF).filter(Boolean).length+ADDED.length;
+document.getElementById('sum').textContent=ch?ch+' change'+(ch>1?'s':'')+' from the suggestions':'All suggested answers';
+}
+const add=document.getElementById('add'),err=document.getElementById('err');
+add.oninput=()=>err.textContent='';
+document.getElementById('addb').onclick=()=>{const v=add.value.trim();if(!v){err.textContent='Write the behaviour first.';return}ADDED.push(v);add.value='';render()};
+document.getElementById('go').onclick=()=>{const o=[];QS.forEach((q,i)=>{if(q.a!=prevA[i])o.push((i+1)+'. '+q.t+' \u2192 '+q.o[q.a][0])});
+reqs().forEach((r,i)=>{if(OFF[i])o.push('Not now: '+r[0])});ADDED.forEach(x=>o.push('Add: '+x));
+const text=(o.length?'Write the plan with these answers:\n- '+o.join('\n- '):'Write the plan with the suggested answers.')+'\nRun: '+['plain','guided','thorough'][fl]+'.';
+if(typeof sendPrompt==='function'){sendPrompt(text);return}
+const out=document.getElementById('out');out.innerHTML='<div style="font-size:13px;color:var(--text2);margin-top:12px">In the app this goes into your reply:</div>';
+const pre=document.createElement('pre');pre.textContent=text;out.appendChild(pre)};
+render();
+</script>
+</body>
+</html>
