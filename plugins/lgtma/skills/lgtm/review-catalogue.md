@@ -134,14 +134,16 @@ Propose a diagram only when it shortens the review, and say why.
 
 ## Manager minimums
 
-Kept regardless of the profile's levels. Mark each in the Minimum column of the plan's
-"Kinds of risk" table. The main session may lower or drop one only after telling the user
-why it was kept.
+Kept regardless of the profile's levels, its `never-include:` list and anything learned
+from feedback: they are the floor ratings cannot lower. Mark each in the Minimum column of
+the plan's "Kinds of risk" table. The main session may lower or drop one for a single
+change only after telling the user why it was kept.
 
 - Security at normal or above when a change adds a command channel, network endpoint, or
   anything accepting external input.
-- Data safety at normal or above, with a power-loss point, when the change, or a
-  deviation, touches persisted state on a device.
+- Data safety at quick look or above when the change, or a deviation, changes what is
+  saved or how (a file format, a database table, a settings file). At normal or above,
+  with a power-loss point, when that saved state is on a device.
 - Requirement coverage at quick look for every change.
 - Reuse at quick look or above, with the new-versus-reused point, whenever the plan has a
   `new, because` entry.

@@ -31,6 +31,27 @@ started: after creating or switching a branch, run
 `bash "${CLAUDE_SKILL_DIR}/scripts/paths.sh"` again and use the working folder it prints.
 Never write files before you know the final branch.
 
+## Profile from 0.2
+
+If the state says the profile has the older format (a `depth:` block per kind of part and
+no `levels:`), convert it before anything else, once:
+
+1. Map each old depth to a level: skim → quick look, standard → normal, specialist → close.
+2. Map parts to kinds of risk; where several parts feed one kind, take the higher level:
+   - firmware → time-logic, at-once, memory;
+   - security → security;
+   - app-ui → screen-states, accessibility;
+   - backend → data-safety, error-handling.
+   Kinds with no matching part (and reuse) take the template's level from
+   `skills/lgtm-init/profile-template.md` in the plugin folder.
+3. Show the result as one bullet per kind (`- **Data safety** · normal`) and ask: "Your
+   profile is from an older version. Convert it to these levels? Reply `ok`, or change any,
+   for example `memory off`."
+4. On the reply, add `levels:` from the template's layout, keep every other entry
+   (feedback, rules, history, always- and never-include), move the old `depth:` block into
+   a comment headed `# Old depth per part, before 0.3`, and add a dated `history:` line.
+   Then continue with the user's task.
+
 ## Phases
 
 Find the phase in the state above and follow the matching file. Read it before acting.
@@ -48,3 +69,17 @@ Find the phase in the state above and follow the matching file. Read it before a
 
 If the user brings a ready spec, skip the questions in Design but still write `plan.md` in
 the template's format.
+
+## Resuming
+
+When the phase is past Design and you did not start this run in this conversation (a new
+session, or the user says "continue"), pick it up from the working folder; do not start
+over:
+
+1. Read `plan.md`, `review-plan.md`, and `decisions.md` if it exists.
+2. Tell the user in at most four lines where it stands: the phase, which REQs are logged
+   and which are not, open deviations, and the next step.
+3. Continue from there. Run the review manager again only if `plan.md` changed after
+   `review-plan.md` was written, or the user changes the design. In implementation, check
+   the code of the last logged step against its entry first: if code exists that no entry
+   describes, log it with "logged late" before going on.

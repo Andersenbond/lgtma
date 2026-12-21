@@ -1,6 +1,8 @@
 # UI design: confirming the review plan
 
-Status: agreed design, not implemented. Decided with the user on 2026-12-19/20.
+Status: agreed design, decided with the user on 2026-12-19/20. Built in 0.3.0: levels per
+kind of risk and the confirmation (sections 2-6), as markdown in chat rather than a
+widget. The rest is planned in [plan-v0.4.md](plan-v0.4.md).
 
 Mockups (open as files; example content is a made-up Python project):
 

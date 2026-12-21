@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your report views (mockup)</title>
+<!--
+  Mockup for plan-v0.4 phase 3g: the catalogue of report views and up to 3 report profiles.
+  Opened by /lgtma:lgtm-init ("Your reports" step) and from the report's profile switcher.
+  Each profile is a named, ordered set of views. Only the views in the chosen profile are
+  generated, so a smaller profile also costs less. The verdict line is always shown.
+  "Copy for chat" gives the reports: block that init writes into ~/.lgtm/profile.md.
+-->
+<style>
+:root{--surface:#fff;--surface1:#fafaf8;--page:#f3f3f0;--text:#1a1a1a;--text2:#5f5f5f;--muted:#949494;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--hover:rgba(0,0,0,.04);--fill:#191919;--on:#fff;--accent:#185fa5;--acc2:#378add;
+--warn:#854f0b;--warnbg:#faeeda;--warnbd:#ef9f27;--ok:#3b6d11;--okbg:#eaf3de;--okf:#639922;--danger:#a32d2d;--dangerbg:#fbeaea;--dangerf:#e24b4a;--vio:#7a5cff;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--surface1:#191919;--page:#141414;--text:#eee;--text2:#a3a3a3;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--hover:rgba(255,255,255,.05);--fill:#efefef;--on:#191919;--accent:#85b7eb;
+--warn:#fac775;--warnbg:rgba(239,159,39,.15);--ok:#97c459;--okbg:rgba(99,153,34,.15);--danger:#f09595;--dangerbg:rgba(226,75,74,.14)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-size:14px;line-height:1.5}
+button{font:inherit;font-size:13px;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 12px}
+button.primary{background:var(--fill);color:var(--on);border-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+.wrap{max-width:1180px;margin:1.4rem auto 2rem;padding:0 1rem}
+h1{font-size:20px;margin:0}
+.sub{color:var(--text2);margin:2px 0 14px}
+.profiles{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}
+.pf{border:.5px solid var(--border2);border-radius:12px;padding:10px 14px;min-width:200px;cursor:pointer;background:var(--surface)}
+.pf:hover{background:var(--hover)}
+.pf.on{border:1.5px solid var(--fill);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.pf .nm{font-weight:600;display:flex;gap:6px;align-items:center}
+.pf .ds{font-size:12px;color:var(--text2)}
+.def{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--okbg);color:var(--ok);font-weight:500}
+.pf.add{border-style:dashed;color:var(--text2);display:grid;place-items:center;min-width:140px}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:14px;position:sticky;top:12px}
+.panel h2{font-size:15px;margin:0 0 2px}
+.panel input{width:100%;font:inherit;font-size:15px;font-weight:600;border:0;border-bottom:.5px dashed var(--border2);background:transparent;color:var(--text);padding:2px 0;margin-bottom:6px}
+.sel{list-style:none;margin:8px 0;padding:0;counter-reset:v}
+.sel li{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;font-size:13px;counter-increment:v}
+.sel li:hover{background:var(--hover)}
+.sel li::before{content:counter(v);color:var(--muted);font-size:11px;min-width:14px}
+.sel li span{flex:1}
+.sel li button{padding:0 6px;font-size:12px;border-color:transparent;color:var(--text2)}
+.sel li.fixed{color:var(--text2)}
+.cost{font-size:12px;color:var(--text2);border-top:.5px solid var(--border);padding-top:8px;margin-top:4px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cat h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text2);margin:16px 0 8px}
+.cat h3:first-child{margin-top:0}
+.cat h3 small{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.card:hover{border-color:var(--border2)}
+.card.in{border:1.5px solid var(--vio);box-shadow:0 0 0 3px rgba(122,92,255,.1)}
+.sk{height:78px;border-radius:8px;background:var(--surface1);border:.5px solid var(--border);display:grid;place-items:center;overflow:hidden}
+.sk svg{width:100%;height:100%}
+.ct{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ct b{font-size:14px}
+.chk{width:20px;height:20px;border-radius:6px;border:.5px solid var(--border2);display:grid;place-items:center;font-size:12px;flex-shrink:0}
+.card.in .chk{background:var(--vio);border-color:var(--vio);color:#fff}
+.q{font-size:13px}
+.bf{font-size:12px;color:var(--text2)}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--neutral);color:var(--text2)}
+.t-free{background:var(--okbg);color:var(--ok)}.t-run{background:var(--warnbg);color:var(--warn)}.t-listen{background:rgba(55,138,221,.12);color:var(--accent)}.t-new{background:rgba(122,92,255,.12);color:var(--vio)}
+pre{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--neutral);border-radius:8px;padding:8px 10px;white-space:pre-wrap;margin:8px 0 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--fill);color:var(--on);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s}.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Your report views</h1>
+  <p class="sub">Keep up to 3 report profiles. Each one is a set of views, in your order. Only the views in the chosen profile are made, so a smaller profile also costs less. Pick one per review: <code>/lgtma:tour architecture</code>.</p>
+  <div class="profiles" id="profiles"></div>
+  <div class="layout">
+    <aside class="panel" id="panel"></aside>
+    <section class="cat" id="cat"></section>
+  </div>
+</div>
+<div class="toast" id="toast">Copied, paste it into the chat</div>
+
+<script>
+// ---------- sketches (tiny previews, 200x78) ----------
+const V = "var(--vio)", R = "#e24b4a", A = "#ef9f27", G = "#639922", B = "#378add", M = "rgba(127,127,127,.45)", Lt = "rgba(127,127,127,.18)";
+const svg = b => `<svg viewBox="0 0 200 78" preserveAspectRatio="xMidYMid meet">${b}</svg>`;
+const box = (x,y,w,h,c=M,f="none",r=3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${c}" stroke-width="1.2"/>`;
+const ln = (x1,y1,x2,y2,c=M,w=1.2,d="") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:""}/>`;
+const dot = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const bar = (x,y,w,c,h=5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${c}"/>`;
+const arr = (x1,y1,x2,y2,c=M) => ln(x1,y1,x2,y2,c) + `<path d="M${x2},${y2} l-5,-3 v6 z" fill="${c}" transform="rotate(${Math.atan2(y2-y1,x2-x1)*180/Math.PI} ${x2} ${y2})"/>`;
+const SK = {
+  verdict: svg(box(30,14,140,22,R,"rgba(226,75,74,.12)",6)+bar(40,22,80,R)+bar(30,46,40,M,14)+bar(80,46,40,M,14)+bar(130,46,40,M,14)),
+  priorities: svg(bar(30,12,120,R)+bar(30,22,95,R)+bar(30,36,110,A)+bar(30,46,80,A)+bar(30,60,60,M)+bar(30,68,70,M)+dot(165,15,4,R)+dot(165,39,4,A)+dot(165,63,4,M)),
+  questions: svg([0,1,2,3,4].map(i=>dot(40,14+i*12,3.5,[A,G,R,M,B][i])+bar(50,11.5+i*12,90-i*8,Lt)).join("")),
+  how: svg([0,1,2,3].map(i=>dot(36,16+i*14,2.5,M)+bar(44,13.5+i*14,110-i*14,Lt)).join("")),
+  lifecycle: svg(box(18,30,44,18,M,"none",9)+box(80,8,44,18,A,"none",9)+box(80,52,44,18,M,"none",9)+box(142,30,44,18,G,"none",9)+arr(62,36,80,20)+arr(62,42,80,58)+arr(124,18,142,34)+arr(124,60,142,44)),
+  sequence: svg([40,100,160].map(x=>box(x-18,6,36,12,M)+ln(x,18,x,74,M,1,"3 3")).join("")+arr(40,30,100,30,B)+arr(100,42,160,42,B)+arr(160,54,100,54,M)+arr(100,66,40,66,M)),
+  data: svg(box(18,10,72,58)+[0,1,2].map(i=>bar(26,20+i*12,50,Lt)).join("")+box(110,10,72,58)+[0,1,2].map(i=>bar(118,20+i*12,50,Lt)).join("")+bar(118,56,50,G)+bar(118,62,36,G,3)),
+  changemap: svg(box(14,10,46,20)+box(14,48,46,20,R,"rgba(226,75,74,.1)")+box(78,29,46,20,R,"rgba(226,75,74,.1)")+box(142,10,46,20)+box(142,48,46,20,A,"rgba(239,159,39,.1)")+arr(60,20,78,35)+arr(60,58,78,43)+arr(124,36,142,22)+arr(124,42,142,56)),
+  classes: svg([[16,"rgba(122,92,255,.1)",V],[78,"none",M],[140,"none",M]].map(([x,f,c])=>box(x,8,46,62,c,f,2)+ln(x,20,x+46,20,c)+ln(x,42,x+46,42,c)+bar(x+5,25,30,Lt,3)+bar(x+5,31,22,Lt,3)+bar(x+5,47,34,c===V?G:Lt,3)+bar(x+5,53,26,Lt,3)).join("")+ln(62,38,78,38,M)+`<path d="M140,38 l-8,-4 v8 z" fill="none" stroke="${M}"/>`+ln(124,38,132,38,M)),
+  reach: svg(dot(100,39,7,R)+[18,30].map(r=>`<circle cx="100" cy="39" r="${r}" fill="none" stroke="${Lt}" stroke-width="1.2"/>`).join("")+[[0,18],[72,18],[144,18],[216,18],[288,18],[30,30],[110,30],[190,30],[260,30],[330,30]].map(([a,r])=>dot(100+r*Math.cos(a*Math.PI/180),39+r*Math.sin(a*Math.PI/180),3,r===18?A:M)).join("")),
+  threads: svg(box(14,10,172,24,B,"rgba(55,138,221,.06)")+box(14,44,172,24,V,"rgba(122,92,255,.06)")+box(90,26,22,26,A,"rgba(239,159,39,.25)")+bar(24,20,50,Lt)+bar(124,54,50,Lt)+`<text x="101" y="44" font-size="10" text-anchor="middle" fill="${A}">🔒</text>`),
+  dataflow: svg(box(10,30,34,18)+arr(44,39,78,39,B)+box(78,30,40,18)+arr(118,39,152,39,B)+box(152,30,38,18,G)+ln(62,8,62,72,R,1.2,"4 3")+ln(136,8,136,72,R,1.2,"4 3")),
+  reading: svg([0,1,2,3].map(i=>`<text x="22" y="${20+i*15}" font-size="10" fill="${M}">${i+1}</text>`+bar(34,13+i*15,60,i==1?R:Lt)+bar(100,13+i*15,40-i*5,Lt)+dot(160,15.5+i*15,3,i==2?A:B)).join("")),
+  diff: svg([0,1,2,3,4,5].map(i=>bar(30,8+i*11,i==2||i==3?120:90-i*6,[G,G,R,G,M,M][i],7)).join("")+box(24,4,162,30,V,"none",4)),
+  heat: svg(Array.from({length:24},(_,i)=>{const x=20+(i%8)*21,y=10+Math.floor(i/8)*21,c=[R,A,Lt,Lt,G,Lt,A,Lt,Lt,R,Lt,Lt,Lt,A,Lt,G,Lt,Lt,Lt,Lt,A,Lt,Lt,Lt][i];return `<rect x="${x}" y="${y}" width="18" height="18" rx="3" fill="${c}" opacity="${c===Lt?1:.75}"/>`}).join("")),
+  decisions: svg(dot(18,39,6,V)+[[14,"M24,39 C40,39 40,14 60,14"],[39,"M24,39 L60,39"],[64,"M24,39 C40,39 40,64 60,64"]].map(([y,p])=>`<path d="${p}" fill="none" stroke="${V}" stroke-width="1.4"/>`+box(60,y-6,52,12,y===39?R:B,"none",4)+ln(112,y,130,y-5,M,1,"2 2")+ln(112,y,130,y+5,M,1,"2 2")+box(130,y-10,46,8,M,"none",4)+box(130,y+2,46,8,y===39?A:M,"none",4)).join("")),
+  timeline: svg(ln(16,40,186,40,M)+[[30,G],[55,R],[75,R],[100,G],[125,A],[150,G],[172,G]].map(([x,c])=>dot(x,40,5,c)).join("")+bar(48,52,34,"rgba(226,75,74,.25)",6)),
+  trace: svg(Array.from({length:15},(_,i)=>{const x=40+(i%5)*28,y=12+Math.floor(i/5)*20;const v=[1,1,1,0,1,1,1,1,1,2,1,0,1,1,1][i];return box(x,y,24,16,Lt,v===1?"rgba(99,153,34,.18)":v===2?"rgba(226,75,74,.18)":"none",3)+(v===1?`<text x="${x+12}" y="${y+12}" font-size="10" text-anchor="middle" fill="${G}">✓</text>`:v===2?`<text x="${x+12}" y="${y+12}" font-size="10" text-anchor="middle" fill="${R}">✕</text>`:"")}).join("")),
+  tests: svg([0,1,2,3,4].map(i=>bar(70,10+i*13,[100,80,40,90,20][i],[G,G,A,G,R][i],7)+bar(20,10+i*13,40,Lt,7)).join("")),
+  paper: svg([0,1,2,3].map(i=>`<text x="24" y="${20+i*15}" font-size="10" fill="${M}">·</text>`+bar(34,13+i*15,130-i*18,Lt)).join("")),
+};
+
+// ---------- catalogue ----------
+const groups = [
+  {g:"Decide", h:"what to do with this change", v:[
+    {id:"priorities", n:"Priorities", q:"What must change before this is accepted?", bf:"Everyone. Findings ranked by what the user would suffer, low items last.", t:["free"]},
+    {id:"questions", n:"Questions and verdicts", q:"Did each risk the review planned get checked?", bf:"Reviewers who sign off question by question, then copy verdicts to chat.", t:["free"]},
+  ]},
+  {g:"Understand the behaviour", h:"what the code does now", v:[
+    {id:"how", n:"How it works now", q:"What does the feature do, in plain words?", bf:"Product people and reviewers new to the code.", t:["free"]},
+    {id:"lifecycle", n:"Lifecycle (state diagram)", q:"What states can the main thing be in, and what moves it?", bf:"Anything with statuses: orders, jobs, reminders, connections.", t:["free"]},
+    {id:"sequence", n:"Sequence diagram", q:"Who calls whom, in what order, for one key action?", bf:"Flows across modules, threads, services or the network.", t:["free"]},
+    {id:"data", n:"Data before and after", q:"What changed in saved data, the schema or an API contract?", bf:"Migrations, file formats, public APIs. Shows what old clients will see.", t:["free"]},
+  ]},
+  {g:"Understand the structure", h:"how the code is put together", v:[
+    {id:"changemap", n:"Change map", q:"Which modules changed, and which depend on them?", bf:"Seeing the size and spread of a change at a glance.", t:["free"]},
+    {id:"classes", n:"Class diagram", q:"Which classes are new or changed, and how do they relate?", bf:"Object-oriented code (C++, Java, C#, Python classes). New members highlighted.", t:["free"]},
+    {id:"reach", n:"Reach of the change", q:"What else calls the changed code, and could break?", bf:"Shared libraries and core functions. Callers ranked by distance.", t:["tool"]},
+    {id:"threads", n:"Concurrency map", q:"Which threads or processes touch which shared data, and where are the locks?", bf:"Anything with threads, async tasks, workers or several processes.", t:["free"]},
+    {id:"dataflow", n:"Data flow and trust boundaries", q:"Where does outside input enter, and what checks it before it is stored or used?", bf:"Security reviews: APIs, forms, files, commands.", t:["free"]},
+  ]},
+  {g:"Read the code", h:"where to look, in what order", v:[
+    {id:"reading", n:"Code tour", q:"Which few places hold the logic, and what was decided in each?", bf:"Reviewers who read code. The reading order with decision points.", t:["free"]},
+    {id:"diff", n:"Annotated diff", q:"What is each changed hunk for?", bf:"Line-by-line reviewers. Hunks grouped as logic, plumbing, tests or noise, each with its purpose.", t:["free"]},
+    {id:"heat", n:"File heatmap", q:"Which files carry the risk?", bf:"Big changes. Each file by size and risk, so reading time goes where it matters.", t:["free"]},
+  ]},
+  {g:"How it was made", h:"decisions and process", v:[
+    {id:"decisions", n:"Decision map", q:"What was chosen, over what, and which choices led to findings?", bf:"Design reviews and anyone who asks why it is built this way.", t:["free"]},
+    {id:"timeline", n:"Session timeline", q:"What was tried, which test runs failed, and what changed after?", bf:"Listen mode. Shows the path, not only the result.", t:["listen"]},
+  ]},
+  {g:"Evidence", h:"how much to trust it", v:[
+    {id:"trace", n:"Promise trace", q:"Does every promise have code and a test?", bf:"Requirements-driven teams and audits.", t:["free"]},
+    {id:"tests", n:"Test map and strength", q:"What does each test prove, and would it catch a break?", bf:"Teams that rely on tests. Strength needs a test run with deliberate breaks.", t:["run"]},
+    {id:"paper", n:"Paper trail", q:"Which evidence is missing or doesn't match the code?", bf:"Process owners. Always one line in Priorities, in full here.", t:["free"]},
+  ]},
+];
+const all = groups.flatMap(g=>g.v);
+const byId = Object.fromEntries(all.map(v=>[v.id,v]));
+const TAG = {free:["t-free","no extra run"], tool:["t-run","needs a code search tool"], run:["t-run","needs a test run"], listen:["t-listen","listen mode"]};
+
+// ---------- profiles ----------
+let profiles = [
+  {name:"Quick check", desc:"Decide fast", def:true, views:["priorities","how","reading"]},
+  {name:"Full review", desc:"Question by question", def:false, views:["priorities","questions","reading","decisions","trace"]},
+  {name:"Architecture", desc:"Structure and design", def:false, views:["changemap","classes","sequence","data","decisions"]},
+];
+let cur = 0;
+
+function render(){
+  document.getElementById("profiles").innerHTML = profiles.map((p,i)=>`<div class="pf ${i===cur?"on":""}" onclick="cur=${i};render()"><div class="nm">${esc(p.name)} ${p.def?`<span class="def">default</span>`:""}</div><div class="ds">${p.views.length} views · ${esc(p.desc)}</div></div>`).join("")
+    + (profiles.length<3?`<div class="pf add" onclick="addProfile()">+ New profile</div>`:`<div class="pf add" style="cursor:default">3 of 3 profiles</div>`);
+  const p = profiles[cur];
+  document.getElementById("panel").innerHTML = `
+    <input value="${esc(p.name)}" oninput="profiles[cur].name=this.value;document.querySelectorAll('.pf .nm')[cur].firstChild.textContent=this.value+' '">
+    <div class="bf">Views in this profile, in report order</div>
+    <ol class="sel">
+      <li class="fixed"><span>Verdict line</span><span class="tag" style="flex:0">always on</span></li>
+      ${p.views.map((id,i)=>`<li><span>${byId[id].n}</span><button title="Move up" onclick="mv(${i},-1)" ${i===0?"disabled":""}>↑</button><button title="Move down" onclick="mv(${i},1)" ${i===p.views.length-1?"disabled":""}>↓</button><button title="Remove" onclick="tg('${id}')">✕</button></li>`).join("")}
+    </ol>
+    <div class="cost">The verdict line is always shown, so a must-fix finding is never hidden by a small profile. Views not in the profile are not made; you can add one to a report later.</div>
+    <div class="row">
+      <button onclick="profiles.forEach((q,i)=>q.def=i===cur);render()" ${p.def?"disabled":""}>Make default</button>
+      ${profiles.length>1?`<button onclick="profiles.splice(cur,1);if(!profiles.some(q=>q.def))profiles[0].def=true;cur=0;render()">Delete</button>`:""}
+      <button class="primary" onclick="copyProfile()">Copy for chat</button>
+    </div>
+    <pre>${esc(yaml())}</pre>`;
+  document.getElementById("cat").innerHTML = groups.map(g=>`<h3>${g.g} <small>· ${g.h}</small></h3><div class="grid">${g.v.map(v=>{
+    const inn = p.views.includes(v.id);
+    return `<div class="card ${inn?"in":""}" onclick="tg('${v.id}')">
+      <div class="sk">${SK[v.id]}</div>
+      <div class="ct"><b>${v.n}</b><span class="chk">${inn?"✓":""}</span></div>
+      <div class="q">${v.q}</div>
+      <div class="bf">${v.bf}</div>
+      <div class="tags">${v.t.map(t=>`<span class="tag ${TAG[t][0]}">${TAG[t][1]}</span>`).join("")}${["lifecycle","sequence","classes","threads","dataflow","heat","reach","diff","timeline","changemap"].includes(v.id)?`<span class="tag t-new">new</span>`:""}</div>
+    </div>`;}).join("")}</div>`).join("");
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function tg(id){ const v = profiles[cur].views, i = v.indexOf(id); i<0 ? v.push(id) : v.splice(i,1); render(); }
+function mv(i,d){ const v = profiles[cur].views; [v[i],v[i+d]] = [v[i+d],v[i]]; render(); }
+function addProfile(){ profiles.push({name:"My view", desc:"Your own set", def:false, views:["priorities"]}); cur = profiles.length-1; render(); }
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function yaml(){
+  return "reports:\n" + profiles.map(p=>`  ${slug(p.name)}${p.def?" (default)":""}: ${p.views.join(", ")}`).join("\n");
+}
+function copyProfile(){ navigator.clipboard?.writeText("Save my report profiles:\n"+yaml()); const t=document.getElementById("toast"); t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1600); }
+render();
+</script>
+</body>
+</html>

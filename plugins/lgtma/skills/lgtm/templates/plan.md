@@ -20,13 +20,18 @@ Reuse searches run: <the searches, one line each, e.g. "Grep 'QStyledItemDelegat
 
 ## Decisions
 
-- <decision> — because <reason>. Rejected: <alternative>.
+One entry per design question asked, and per design choice you made without asking that a
+reviewer might question.
+
+- <question or choice>: <option chosen> (<user's pick / suggested, accepted / designer's
+  choice>) — because <reason>. Not picked: <option> — <one-line reason>; <option> —
+  <reason>. (Or "Not picked: none weighed".)
 
 ## Risks
 
-| Risk | REQ | What would go wrong |
+| Risk | REQ | What would go wrong (a concrete case) |
 | --- | --- | --- |
-| <short name> | REQ-nn | <plain words> |
+| <short name> | REQ-nn | <a situation and its wrong result, in plain words: "two reminders due in the same second: one is never shown"> |
 
 ## Review concerns
 

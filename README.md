@@ -8,7 +8,12 @@ through.
 
 Design: [docs/requirements-and-design.md](docs/requirements-and-design.md) ·
 Onboarding flow: [docs/onboarding-example.md](docs/onboarding-example.md) ·
-Stages: [ROADMAP.md](ROADMAP.md) (this is Stage 1).
+Stages: [ROADMAP.md](ROADMAP.md) (this is Stage 1) ·
+Changes: [CHANGELOG.md](CHANGELOG.md) · Next: [docs/plan-v0.4.md](docs/plan-v0.4.md).
+
+**Your code stays yours.** LGTMA changes what is recorded, never how code is written. Your
+`CLAUDE.md`, other skills and plugins (test-first, minimalism, architecture) keep deciding
+that, including the order of work.
 
 ## Install
 
@@ -33,11 +38,12 @@ See [docs/example](docs/example/) for one real run: plan, review plan, decision 
 
 | Step | Command | What happens |
 | --- | --- | --- |
-| Once | `/lgtma:lgtm-init` | Onboarding on the treat-dispenser example (or your own task, or skip); writes `~/.lgtm/profile.md` |
-| Plan | `/lgtma:lgtm <what to build>` (or just ask for a multi-file feature) | Design questions → `plan.md` → review manager (fresh context) → `review-plan.md` → you confirm |
-| Build | (same session) | The implementer logs each REQ, evidence per review point and deviations in `decisions.md` |
-| Review | `/lgtma:tour` | A fresh-context tour writer locates every requirement itself, compares with the log, writes `tour.md`, replies with the hotspots |
-| After | `/lgtma:review-feedback` | One tap per review point, optional retro; updates your profile and says what changed |
+| Once | `/lgtma:lgtm-init` | Onboarding on the treat-dispenser example (or your own task, or skip); writes `~/.lgtm/profile.md` with a level per kind of risk |
+| Plan | `/lgtma:lgtm <what to build>` (or just ask for a multi-file feature) | Design questions → `plan.md` → review manager (fresh context) → `review-plan.md` → you confirm in chat with reply words (`ok`, `data safety close`, `drop 7`, `test 1`, `add L2`, `assume …`) |
+| Build | (same session) | The implementer logs each REQ, the choices it made and what it weighed, evidence per review question and deviations in `decisions.md` |
+| Review | `/lgtma:tour` | A fresh-context tour writer locates every requirement itself, checks the log against the code, writes `tour.md` with hotspots ranked by user impact and "How we got here" |
+| After | `/lgtma:review-feedback` | A rating per review question, disagreements with choices, optional retro; updates your profile and says what changed |
+| Later | `/lgtma:lgtm` again, or "continue" | Picks up an unfinished change from its files and says where it stands |
 
 The base branch for the tour is `main`, else `master`, else `origin`'s default. Override it
 per repository with `git config lgtm.base <branch>`.
@@ -49,9 +55,9 @@ production code nor `.gitignore` changes):
 
 | File | Written by | Holds |
 | --- | --- | --- |
-| `plan.md` | Designer, with you | `REQ-nn`, acceptance, reuse decisions, risks, review concerns, parts |
-| `review-plan.md` | Review manager, confirmed by you | Depth per part, tests, review points with evidence and size, planned coverage, gaps |
-| `decisions.md` | Implementer, while coding | Anchors (`file::symbol`), approach, rejected options, evidence per point, deviations |
+| `plan.md` | Designer, with you | `REQ-nn`, acceptance, decisions with the options not picked, risks as concrete failure cases, review concerns, parts |
+| `review-plan.md` | Review manager, confirmed by you | The Assuming line, a level per kind of risk, review questions each with a "Fails if" case, a test or evidence, gaps, questions considered and left out |
+| `decisions.md` | Implementer, while coding | Anchors (`file::symbol`), choices (`CH-nn`: chosen, weighed, why), evidence per question (tests, `ran:` commands, manual checks), deviations with "revisit when" |
 | `tour.md` | Tour writer, fresh context | The report you open before the diff |
 | `tour.html`, `review-plan.html` | Render script | The same documents as a styled page with drawn diagrams; open the link the tour or the confirmation step gives you (drawing needs internet) |
 
@@ -82,5 +88,5 @@ plugins/lgtma/
   coverage comes with the check script in Stage 2.
 - `review-plan.md` carries `Status: proposed | confirmed`, the phase marker the Stage 2 Stop
   hook will use.
-- One-tap ratings live in `/review-feedback` (run after the review), since the tour is
-  generated before the review happens.
+- Ratings live in `/review-feedback` (run after the review), since the tour is generated
+  before the review happens.

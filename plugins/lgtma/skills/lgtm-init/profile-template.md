@@ -18,10 +18,10 @@ levels:
   memory: quick look
   reuse: quick look
 
-# Usual run: plain | guided | thorough
+# Planned for 0.4, not read yet. Usual run: plain | guided | thorough
 flavour: guided
 
-# Usual report analyses: second-opinion, test-strength, untested-changes,
+# Planned for 0.4, not read yet. Usual report analyses: second-opinion, test-strength, untested-changes,
 # where-it-struggled, drift, guesses, unverified-claims, reach
 analyses: [second-opinion, drift, unverified-claims]
 
@@ -42,10 +42,13 @@ feedback:
 # Standing rules from plain instructions, e.g. "no memory maps for scripts"
 rules: []
 
-# Manager minimums (shown here so they are visible; changing them is an open question)
+# Manager minimums: the floor that levels, never-include and feedback cannot lower.
+# Shown here so they are visible; the full list is in the lgtm skill's review-catalogue.md.
 manager-rules:
   - security at normal or above when a change accepts outside input or adds a command channel
-  - data safety at normal or above, with a power-loss point, when a change touches persisted state on a device
+  - data safety at quick look or above when a change alters what is saved; at normal, with a power-loss question, when that is on a device
+  - requirement coverage at quick look for every change
+  - reuse at quick look when the plan builds something new
 
 # Dated record of additions, removals and level changes made at confirmation
 history: []

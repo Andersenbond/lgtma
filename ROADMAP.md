@@ -30,6 +30,11 @@ A loop you can trial on real changes.
   skip; writes the first profile. (CT-O-01, CT-O-02)
 - **Packaging.** Installable from git as a Claude Code plugin marketplace.
 
+Added in 0.3: levels per kind of risk, confirmation in chat with reply words, the decision
+trail ("How we got here"), concrete failure cases, the Assuming line, `ran:` evidence,
+resuming. Next, in [docs/plan-v0.4.md](docs/plan-v0.4.md): report v2 (priorities, how it
+works, code tour, decision map, report profiles) and a listen-only mode.
+
 Known Stage 1 limits: coverage in the tour is the planned estimate plus what the tour-writer
 located, not measured; no mechanical check report; nothing forces the implementer to log.
 

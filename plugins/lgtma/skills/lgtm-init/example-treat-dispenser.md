@@ -14,102 +14,126 @@ line numbers and timings are invented.
 
 ## Requirements and risks
 
-| REQ | Behaviour | Risk the manager will see | Effort |
-| --- | --- | --- | --- |
-| REQ-01 | Tapping "Give treat" sends one command | Double tap sends two | S |
-| REQ-02 | The dispenser accepts commands only from paired phones | Someone outside the family sends a treat; a recorded command is replayed | M |
-| REQ-03 | One accepted command drops exactly one treat; the motor stops on a timeout | Motor runs twice or never stops; power cut mid-dispense | M |
-| REQ-04 | The daily limit is enforced on the dispenser | Limit bypassed after a power cut or by an old app | S |
-| REQ-05 | The app shows sending, dropped, limit reached, not paired, out of range | App says "dropped" before the treat falls | S |
+- **REQ-01** Tapping "Give treat" sends one command. Risk: a double tap sends two.
+- **REQ-02** The dispenser accepts commands only from paired phones. Risk: someone outside
+  the family sends a treat; a recorded command is replayed.
+- **REQ-03** One accepted command drops exactly one treat; the motor stops on a timeout.
+  Risk: the motor runs twice or never stops; a power cut mid-dispense.
+- **REQ-04** The daily limit is enforced on the dispenser. Risk: the limit is bypassed after
+  a power cut or by an old app.
+- **REQ-05** The app shows sending, dropped, limit reached, not paired, out of range. Risk:
+  the app says "dropped" before the treat falls.
 
 ## Reviewer presets
 
-| Reviewer | Firmware | Security | App button |
-| --- | --- | --- | --- |
-| Embedded specialist | specialist | standard | skim |
-| App developer | skim | standard | specialist |
-| Generalist | standard | standard | standard |
-| I just want it to work | skim | standard (minimum: adds a command channel) | skim |
+Levels per kind of risk come from the "Presets" comment in `profile-template.md`. For this
+example the kinds that matter are:
 
-## Review points
+| Reviewer | Time logic | Data safety | At once | Security | Screen states | Accessibility | Memory |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Embedded specialist | close | close | close | normal | quick look | off | close |
+| App developer | normal | normal | normal | normal | close | normal | quick look |
+| Generalist | normal | normal | normal | normal | normal | quick look | quick look |
+| I just want it to work | quick look | normal | quick look | normal | quick look | off | off |
 
-A point is proposed when its depth is at or below the part's depth. "Power loss
-mid-dispense" is added for every reviewer, because of the deviation in the report.
+Manager minimums for this change: security at normal (it adds a command channel), and
+data safety at normal with a power-loss question (it saves state on a device).
 
-### Dispenser firmware
+## Review questions, by kind of risk
 
-| Point | Depth | Test | Evidence | Size | Adds work |
-| --- | --- | --- | --- | --- | --- |
-| Daily limit on the dispenser | skim | Sixth treat of the day is refused | Where the counter lives and when it resets | quick | no |
-| Motor state machine and timeout | standard | One accepted command gives exactly one dispense | State diagram; timeout value and why | medium | no |
-| Power loss mid-dispense | added by deviation | Reviewed, no test | What is saved, and what boot does | medium | no |
-| Memory budget and allocation map | specialist | Build fails above the 48 KB RAM budget | Allocation map: what, where, size, why | deep | yes: every allocation, its size and why, recorded while coding |
-| Interrupt safety | specialist | Reviewed, no test | Data shared between the Bluetooth callback and the motor task, and how it is protected | medium | no |
+A question is proposed when the reviewer's level for its kind is at or above the question's
+level (off < quick look < normal < close). Question 3 is proposed for every reviewer,
+because of the data safety minimum.
 
-### Command security
+**Time logic**
+1. Does the daily limit reset at the right moment? · quick look · Test: the sixth treat of
+   the day is refused · Evidence: where the counter lives and when it resets
+2. Does the motor always stop? · normal · Test: one accepted command gives exactly one
+   dispense · Evidence: state diagram; timeout value and why
 
-| Point | Depth | Test | Evidence | Size | Adds work |
-| --- | --- | --- | --- | --- | --- |
-| Signed commands and key storage | skim | An unsigned command is rejected | Request flow from button to motor; where keys live | medium | no |
-| Replay protection | standard | A repeated counter is rejected | Where the counter is checked and stored | quick | no |
-| Who can pair a phone | standard | Pairing needs the dispenser button held for 3 s | Pairing flow | medium | no |
-| Malformed messages | specialist | Fuzz test of the command parser | Length checks before any copy | quick | no |
+**Data safety**
+3. What happens if the power fails mid-dispense? · minimum · Reviewed, no test · Evidence:
+   what is saved, and what boot does
 
-### App button
+**Things happening at once**
+4. Can the Bluetooth callback and the motor task corrupt shared data? · close · Reviewed,
+   no test · Evidence: data shared between them, and how it is protected
 
-| Point | Depth | Test | Evidence | Size | Adds work |
-| --- | --- | --- | --- | --- | --- |
-| Button feedback states | skim | UI test against a simulated dispenser | One line per state, with its trigger | quick | no |
-| Double tap gives one treat | standard | Two taps within 1 s send one command | Where the button is disabled | quick | no |
-| Signal flow from tap to Bluetooth | specialist | Reviewed, no test | Sequence diagram | medium | yes: a sequence of every hop from tap to radio |
-| Accessibility | specialist | Reviewed, no test | Labels and announcements | quick | no |
+**Memory**
+5. Does everything fit in the 48 KB RAM budget? · close · Test: the build fails above the
+   budget · Evidence: allocation map (what, where, size, why) · Adds work: every
+   allocation, its size and why, recorded while coding
 
-## Planned coverage (embedded specialist preset)
+**Security** (minimum: normal)
+6. Is an unsigned command rejected, and where do keys live? · quick look · Test: an
+   unsigned command is rejected
+7. Can a recorded command be replayed? · normal · Test: a repeated counter is rejected
+8. Who can pair a phone? · normal · Test: pairing needs the dispenser button held for 3 s
+9. Can a malformed message overflow a buffer? · close · Test: fuzz test of the command
+   parser
 
-| Code area | Coverage | Not reached |
-| --- | --- | --- |
-| Firmware: motor and limit | 100% | — |
-| Firmware: Bluetooth and commands | 100% | — |
-| App: Bluetooth link | 100% | — |
-| Build and config | 60% | `fw/config.h` |
-| App: button and screen | 53% | `app/TreatController.cpp` |
+**Screen states**
+10. Does the button show every state, and "dropped" only after the dispenser confirms? ·
+    quick look · Test: UI test against a simulated dispenser
+11. Does a double tap give one treat? · normal · Test: two taps within 1 s send one command
+12. What is every hop from tap to radio? · close · Reviewed, no test · Adds work: a
+    sequence of every hop
 
-Concerns: Memory 1 point · Timing 1 · Concurrency 1 · Security 3 · Error handling 2 ·
-UI states 1 · Accessibility skipped on purpose (app button at skim) · Compatibility **not
-covered**: older app versions talking to new firmware; nobody decided.
+**Accessibility**
+13. Are the button and its states announced? · normal · Reviewed, no test
 
-Diagrams suggested: sequence from tap to motor (crosses phone, radio and firmware); motor
-state machine. Not suggested: class diagram (few, small classes).
+Questions each preset gets:
+- Embedded specialist: 1, 2, 3, 4, 5, 6, 7, 8, 10.
+- App developer: 1, 2, 3, 6, 7, 8, 10, 11, 12, 13.
+- Generalist: 1, 2, 3, 6, 7, 8, 10, 11.
+- I just want it to work: 1, 3, 6, 7, 8, 10.
+
+Gap for every reviewer: older app versions talking to new firmware. Nobody decided.
 
 Contrast: the same manager on a 30-line Python script that exports treat history to CSV
-gives one review point (column names and date format of the output) and one test (a known
-history produces a known file). No firmware, security or UI points.
+gives one question (are the column names and date format right?) and one test (a known
+history produces a known file). No firmware, security or screen questions.
 
 ## Sample report
 
-### Deviation: daily count is saved hourly, not on every treat
+**Deviation: the daily count is saved hourly, not on every treat**
 - Plan said: save the treat counter to flash on every treat (REQ-04).
-- Implemented: counter kept in RAM and saved once an hour, to limit flash wear
+- Implemented: the counter is kept in RAM and saved once an hour, to limit flash wear
   (`fw/limit.c:40`).
 - Effect: after a power cut, up to an hour of treats is forgotten, so the dog can get more
   than the daily limit.
-- Handled: touches a review point, so the plan went back to the manager, which added
-  "Power loss mid-dispense" for every reviewer.
+- Handled: it touches question 3, so the plan went back to the review manager, which
+  raised data safety to close for this change.
 
-### Findings per point
-
-| Point | Anchor | State | Finding |
-| --- | --- | --- | --- |
-| Daily limit on the dispenser | `fw/limit.c:40` | Flag | Counter in RAM, saved hourly, reset at midnight using the time the phone sent at pairing. Flag: clock drift not handled; midnight can move by minutes per month. |
-| Motor state machine and timeout | `fw/dispense.c:42` | Evidence found | Idle, running, done or jammed. Motor stops after 1.5 s even if the drop sensor never fires; value from the motor's stall time in its datasheet. |
-| Power loss mid-dispense | `fw/boot.c:18` | Flag | On boot the motor is driven home and no treat is dropped. Counter restarts from the last hourly save. Flag: linked to the deviation; the limit can be exceeded after a power cut. |
-| Memory budget and allocation map | `fw/memory.ld` | Evidence found | No heap; every buffer static; 31 KB of 48 KB used. BLE receive buffer `fw/ble_rx.c:12` 512 B (longest command plus signature); pairing table `fw/keys.c:9` 8 × 48 B (up to 8 phones); motor task stack `fw/tasks.c:22` 2 KB (measured peak 1.1 KB). |
-| Interrupt safety | `fw/ble_rx.c:58` | Evidence found | One shared item, the pending-command flag: set in the Bluetooth callback, read by the motor task, atomic store. |
-| Signed commands and key storage | `fw/cmd.c:61` | Evidence found | HMAC-SHA256 over content and counter. Keys in protected flash; app key in the phone keystore. |
-| Replay protection | `fw/cmd.c:77` | Evidence found | Each phone's counter must increase; checked before the motor is touched. |
-| Who can pair a phone | `fw/pair.c:30` | Evidence found | Pairing window open only while the physical button is held; one key per phone, removable alone. |
-| Malformed messages | `fw/cmd.c:35` | Evidence found | Length checked against the 512 B buffer before any copy; unknown command types dropped. |
-| Button feedback states | `app/TreatButton.qml:40` | Evidence found | Sending, treat dropped, limit reached, not paired, out of range. "Treat dropped" only after the dispenser confirms. |
-| Double tap gives one treat | `app/TreatButton.qml:28` | Evidence found | Button disabled from tap until the dispenser answers or 3 s pass. |
-| Signal flow from tap to Bluetooth | `app/TreatController.cpp:51` | Evidence found | QML onClicked → TreatController::giveTreat → BleLink::send (queued, BLE thread) → characteristic write. |
-| Accessibility | `app/TreatButton.qml:12` | Evidence missing | Accessible.name set; state changes not announced. |
+**Findings, by question**
+- **1 Daily limit** (`fw/limit.c:40`) · Flag: the counter resets at midnight using the
+  time the phone sent at pairing; clock drift is not handled, so midnight can move by
+  minutes per month.
+- **2 Motor stops** (`fw/dispense.c:42`) · Evidence found: idle, running, done or jammed;
+  the motor stops after 1.5 s even if the drop sensor never fires (the motor's stall time
+  from its datasheet).
+- **3 Power loss** (`fw/boot.c:18`) · Flag: on boot the motor is driven home and no treat
+  is dropped, but the counter restarts from the last hourly save, so the limit can be
+  exceeded (linked to the deviation).
+- **4 Shared data** (`fw/ble_rx.c:58`) · Evidence found: one shared item, the
+  pending-command flag, set in the callback and read by the motor task with an atomic
+  store.
+- **5 Memory budget** (`fw/memory.ld`) · Evidence found: no heap, every buffer static,
+  31 KB of 48 KB used; receive buffer 512 B (longest command plus signature), pairing
+  table 8 × 48 B, motor task stack 2 KB (measured peak 1.1 KB).
+- **6 Signed commands** (`fw/cmd.c:61`) · Evidence found: HMAC-SHA256 over content and
+  counter; keys in protected flash and in the phone keystore.
+- **7 Replay** (`fw/cmd.c:77`) · Evidence found: each phone's counter must increase,
+  checked before the motor is touched.
+- **8 Pairing** (`fw/pair.c:30`) · Evidence found: the pairing window is open only while
+  the button is held; one key per phone, removable alone.
+- **9 Malformed messages** (`fw/cmd.c:35`) · Evidence found: length checked against the
+  512 B buffer before any copy; unknown command types dropped.
+- **10 Button states** (`app/TreatButton.qml:40`) · Evidence found: "Treat dropped" only
+  after the dispenser confirms.
+- **11 Double tap** (`app/TreatButton.qml:28`) · Evidence found: the button is disabled
+  from the tap until the dispenser answers or 3 s pass.
+- **12 Tap to radio** (`app/TreatController.cpp:51`) · Evidence found: QML onClicked →
+  TreatController::giveTreat → BleLink::send (queued, BLE thread) → characteristic write.
+- **13 Accessibility** (`app/TreatButton.qml:12`) · Evidence missing: the button has a
+  label, but state changes are not announced.

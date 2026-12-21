@@ -2,6 +2,7 @@
 
 Status: proposed
 Reviewer: <profile reviewer line, or "no profile: normal defaults">
+Assuming: <what the levels rest on, in one plain line: users, load, where data lives, what is trusted. For example "one user, local file under 1,000 reminders, file not shared between processes">
 
 ## Differs from your usual plan
 
@@ -38,6 +39,7 @@ page only; the user sets levels per kind of risk above.
 
 ### RP-01 <plain question: what a person who never opened the code wants to know, at most 12 words>
 - In short: <technical name, a few words, for example "thread map of cancel">
+- Fails if: <a concrete situation that would go wrong, for example "Ctrl+C while the worker holds the queue lock: the program never exits">
 - Kind: <main kind> (also: <other kinds, or omit>) · Level: <its kind's level> · Category: <catalogue category>
 - Parts: <parts this point reaches>
 - Size: quick / medium / deep
@@ -69,6 +71,13 @@ Headline: ~<nn>% of expected changed lines inside at least one review point or i
 | Gap | Kind of risk | State | Reason or proposal |
 | --- | --- | --- | --- |
 | <part of the planned change> | <kind, or —> | skipped on purpose / not covered | <reason / "propose RP-nn or a test" / "ask the reviewer"> |
+
+## Considered, left out
+
+Questions considered for this change and not kept, so the user can bring one back
+(`add L<n>`). At most 6, the most likely to matter first.
+
+- L1 <plain question> (<kind>): <why: over budget, merged into RP-nn, never-include in the profile, no concrete failure case, dropped by the user>
 
 ## Out of scope, worth considering
 

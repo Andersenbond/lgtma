@@ -31,7 +31,12 @@ also name a deviation (DEV-nn) to re-plan for.
 1. Note the parts from `plan.md` (add one if the plan missed an obvious part, such as
    build and config, and say so). Parts give each point its reach; they no longer carry
    depth.
-2. Set a level per kind of risk (the catalogue's "Kinds of risk" and "Levels"), not per
+2. Write the Assuming line before setting any level: the facts the levels rest on that the
+   plan does not settle (how many users, how much data, where it lives, whether more than
+   one process touches it, what input is trusted). Take them from the plan and the code's
+   shape; where you had to guess, say so ("assumed: one process"). The user corrects this
+   line at confirmation, so it must be specific enough to be wrong.
+3. Set a level per kind of risk (the catalogue's "Kinds of risk" and "Levels"), not per
    part and not once for the change:
    - start from the profile's `levels:`;
    - raise a kind where a risk in the plan falls in it, and say which risk;
@@ -45,12 +50,15 @@ also name a deviation (DEV-nn) to re-plan for.
    per review concern in the plan. For each kind that is on, write one plain sentence on
    what it means for this change ("The reminders file now also keeps quiet hours, so a bad
    write loses more."); for each kind that is off, the reason.
-3. For each risk in the plan: its kind, and a test, a review point, or both. A test when a
+4. For each risk in the plan: its kind, and a test, a review point, or both. A test when a
    machine can tell right from wrong; a review point when it needs judgement; both when the
    test only covers part of the risk. Say which in the Risks table.
-4. For each review concern in the plan: at least one review point whose evidence answers
+5. For each review concern in the plan: at least one review point whose evidence answers
    it, under its "Your concern" row.
-5. For each review point: one main kind (and other kinds it also checks), its level (the
+6. For each review point: a "Fails if" line, a concrete situation and the wrong result it
+   would give, made specific to this change. A candidate point you cannot write one for
+   does not become a point: it goes to "Considered, left out" with "no concrete failure
+   case". Then for each kept point: one main kind (and other kinds it also checks), its level (the
    kind's level), catalogue category, the parts it reaches, size (quick, medium, deep —
    never minutes), paired test or "Reviewed, no test", the specific evidence the
    implementer records (make the catalogue's wording concrete for this change), expected
@@ -58,22 +66,27 @@ also name a deviation (DEV-nn) to re-plan for.
    catalogue points whose level is at or below their kind's level. A kind can be on with
    no point of its own when other points check it (for example error handling inside the
    data and security points); then say so in its "This change" sentence.
-6. Respect the profile: include `always-include` points that apply; leave out
+7. Respect the profile: include `always-include` points that apply; leave out
    `never-include` points unless a minimum forces them, and say so.
-7. Stay within the size budget (below). Every point must change what the reviewer does.
+8. Stay within the size budget (below). Every point must change what the reviewer does.
    When over budget, merge related points (one point can carry the evidence for two
    risks) before dropping any; never drop a manager minimum. A short plan with explained
    gaps is better than a padded one.
-8. Planned coverage: estimate, per code area, the share of the lines you expect to change
+9. Considered, left out: every candidate point you seriously considered and did not keep
+   (over budget, merged into another point, `never-include`, no concrete failure case),
+   one line each with its kind and reason, at most 6, the most likely to matter first.
+   This is how the user sees what you decided against and brings one back; never drop a
+   candidate silently. Do not list catalogue points that plainly do not apply.
+10. Planned coverage: estimate, per code area, the share of the lines you expect to change
    that fall inside at least one point's reach or its test, and the files no point
    reaches. Mark all figures as estimates. Then work out the Parts table: each part takes
    the highest level of any point that reaches it.
    A gap is a part of **the planned change** that no review point or test reaches. Every
    not-covered gap goes in Gaps with a proposed review point or test, or "ask the
    reviewer". A gap is never a feature the plan does not include.
-9. Suggest diagrams only when they shorten the review, and say why; also name obvious
+11. Suggest diagrams only when they shorten the review, and say why; also name obvious
    diagrams you did not suggest, and why.
-10. "Differs from your usual plan": compare with what this profile usually gets (its
+12. "Differs from your usual plan": compare with what this profile usually gets (its
     levels, always/never lists and history) and write one line per difference with its
     reason, for example "Added replay protection, because this change adds a network
     command." If re-planning after a deviation, list what the deviation changed.
@@ -94,8 +107,9 @@ The user reads this plan to confirm it, often without knowing the code. Write fo
 - Title each review point as a plain question about behaviour, at most 12 words: "Can
   pressing Ctrl+C ever freeze the program?", not "Thread map of cancel". Put the
   technical name in the point's "In short" line.
-- Write "Differs from your usual plan", the Kinds of risk sentences and reasons, Risks,
-  Gaps and "Out of scope" in plain sentences. File, function and class names belong only
+- Write the Assuming line, "Differs from your usual plan", the Kinds of risk sentences and
+  reasons, "Fails if" lines, Risks, Gaps, "Considered, left out" and "Out of scope" in
+  plain sentences. File, function and class names belong only
   in evidence and expected reach.
 - Say levels as off, quick look, normal or close.
 
@@ -106,13 +120,15 @@ unsure, judge from the files you found):
 
 | Change | Review points (minimums included) | review-plan.md length |
 | --- | --- | --- |
-| Small (a few files, roughly under 300 changed lines) | at most 5 | about 60 lines |
-| Medium | at most 8 | about 120 lines |
-| Large (roughly 20+ files) | at most 12 | about 200 lines |
+| Small (a few files, roughly under 300 changed lines) | at most 5 | about 75 lines |
+| Medium | at most 8 | about 140 lines |
+| Large (roughly 20+ files) | at most 12 | about 230 lines |
 
 Keep each point's evidence to at most three lines: name what to record, not how to
 implement it. Concerns the user added count inside the budget, and a re-plan for a
-deviation keeps the same budget (replace or merge points, don't just add).
+deviation keeps the same budget (replace or merge points, don't just add). The Assuming
+line, the "Fails if" lines and "Considered, left out" count inside the length; keep each
+to one line.
 
 The length is a limit, not a target. Before you write, count the lines of your draft. If
 it is over, cut, in this order: prose that repeats a point (in the Kinds of risk notes,
@@ -133,8 +149,9 @@ or the profile.
 
 ## Reply
 
-Reply in at most 12 lines: kinds of risk and their levels (off ones with their reason in a
-few words), number of points and total size, points that add implementation work,
+Reply in at most 12 lines: the Assuming line, kinds of risk and their levels (off ones
+with their reason in a few words), number of points and total size, how many candidates
+were left out, points that add implementation work,
 not-covered gaps, out-of-scope ideas (labelled as not part of the plan), and the "Differs
 from your usual plan" lines.
 The main session shows this to the user and asks them to confirm.

@@ -8,7 +8,11 @@ winpath() {
 
 home_dir=$(winpath "$HOME")
 profile="$home_dir/.lgtm/profile.md"
-if [ -f "$HOME/.lgtm/profile.md" ]; then profile_state="exists"; else profile_state="missing"; fi
+if [ -f "$HOME/.lgtm/profile.md" ]; then
+  if grep -q "^levels:" "$HOME/.lgtm/profile.md"; then profile_state="exists"
+  elif grep -q "^depth:" "$HOME/.lgtm/profile.md"; then profile_state="exists, older format; convert it first, see \"Profile from 0.2\" in SKILL.md"
+  else profile_state="exists"; fi
+else profile_state="missing"; fi
 
 top=$(git rev-parse --show-toplevel 2>/dev/null)
 if [ -z "$top" ]; then
@@ -32,6 +36,9 @@ fi
 if [ ! -f "$work/plan.md" ]; then phase="design (no plan.md yet)"
 elif [ ! -f "$work/review-plan.md" ]; then phase="review planning (plan.md written, no review plan yet)"
 elif [ "$status" != "confirmed" ]; then phase="awaiting confirmation of the review plan (Status: $status)"
+elif [ ! -f "$work/tour.md" ] && [ -f "$work/decisions.md" ]; then
+  logged=$(grep -c '^### REQ-' "$work/decisions.md" 2>/dev/null)
+  phase="implementation in progress (decisions.md has ${logged:-0} REQ entries; resume)"
 elif [ ! -f "$work/tour.md" ]; then phase="implementation (review plan confirmed)"
 else phase="review (tour written)"
 fi

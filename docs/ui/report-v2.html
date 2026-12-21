@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review: Snooze and quiet hours (report v2 mockup)</title>
+<!--
+  Report v2 mockup, built from the real nudge run (branch snooze-quiet-hours, 2026-12-21).
+  What changes from tour.md v0.3:
+  - opens on a briefing: a verdict, then findings ranked by what the user would suffer,
+    each told once as a story, with its fix and a proof test; process gaps go last;
+  - "How it works now": the behaviour in plain words, a reminder's life as a picture and
+    the saved file before and after, so most of the code need not be read;
+  - "How to read the code": five places, about 130 lines, in reading order, each with the
+    decisions made there (stated at the time, inferred by the tour, or not recorded);
+  - questions keep the agreed layout (ui-design.md section 11) but link to findings
+    instead of repeating them;
+  - "How we got here" shows only the decisions linked to a finding or a close call;
+  - ids (REQ, RP, CH, DEV) live in the paper trail, not in the reading text.
+  A switch at the top compares a planned run with a listen run (plan-v0.4 phase 4): a
+  "Watched, not planned" banner, decisions tagged said or seen in the session, tried-and-dropped
+  approaches, and what planning would have changed. Same findings in both.
+  Marked "proposed" in the page: things the tour writer would do but did not do in this run
+  (re-running the tests, writing failing tests for the bugs).
+-->
+<style>
+:root{--surface:#fff;--surface1:#fafaf8;--page:#f3f3f0;--text:#1a1a1a;--text2:#5f5f5f;--muted:#949494;--border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.22);--neutral:rgba(0,0,0,.05);--hover:rgba(0,0,0,.04);--sel:rgba(0,0,0,.08);--fill:#191919;--on:#fff;--accent:#185fa5;
+--warn:#854f0b;--warnbg:#faeeda;--warnbd:#ef9f27;--ok:#3b6d11;--okbg:#eaf3de;--okf:#639922;--danger:#a32d2d;--dangerbg:#fbeaea;--dangerf:#e24b4a;--accf:#378add;--radius:8px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--surface:#1f1f1f;--surface1:#191919;--page:#141414;--text:#eee;--text2:#a3a3a3;--muted:#777;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.22);--neutral:rgba(255,255,255,.07);--hover:rgba(255,255,255,.05);--sel:rgba(255,255,255,.12);--fill:#efefef;--on:#191919;--accent:#85b7eb;
+--warn:#fac775;--warnbg:rgba(239,159,39,.15);--warnbd:#ba7517;--ok:#97c459;--okbg:rgba(99,153,34,.15);--danger:#f09595;--dangerbg:rgba(226,75,74,.14)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-size:14px;line-height:1.55}
+a{color:var(--accent);cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+button{font:inherit;font-size:13px;cursor:pointer;color:var(--text);background:transparent;border:.5px solid var(--border2);border-radius:var(--radius);padding:6px 12px}
+button.primary{background:var(--fill);color:var(--on);border-color:transparent}
+.top{max-width:1120px;margin:1.4rem auto .7rem;padding:0 1rem;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.top h1{font-size:20px;font-weight:600;margin:0}
+.top .meta{font-size:12.5px;color:var(--text2)}
+.tabs{max-width:1120px;margin:0 auto;padding:0 1rem;display:flex;gap:2px;flex-wrap:wrap}
+.tab{padding:9px 14px 8px;font-size:13.5px;color:var(--text2);cursor:pointer;border-radius:10px 10px 0 0;border:.5px solid transparent;border-bottom:0;display:flex;gap:6px;align-items:center}
+.tab:hover{color:var(--text);background:var(--hover)}
+.tab.on{background:var(--surface);color:var(--text);font-weight:600;border-color:var(--border)}
+.tab .cnt{font-size:11px;font-weight:500;padding:1px 6px;border-radius:9px;background:var(--neutral);color:var(--text2)}
+.tab .cnt.red{background:var(--dangerbg);color:var(--danger)}
+.wrap{max-width:1120px;margin:0 auto 2rem;border:.5px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.wrap.first{border-top-left-radius:0}
+.qgrid{display:grid;grid-template-columns:270px minmax(0,1fr)}
+@media (max-width:780px){.qgrid{grid-template-columns:1fr}.nav{border-right:0!important;border-bottom:.5px solid var(--border)}}
+.main.wide{max-width:860px;margin:0 auto}
+.prio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+@media (max-width:620px){.prio{grid-template-columns:1fr}}
+.prio a{display:block;border:.5px solid var(--border);border-radius:var(--radius);padding:8px 12px;color:var(--text);text-decoration:none}
+.prio a:hover{background:var(--hover)}
+.prio b{font-size:18px;font-weight:600;margin-right:6px}
+.prio span{font-size:12px;color:var(--text2)}
+.nav{border-right:.5px solid var(--border);padding:8px 0 14px;font-size:13px;background:var(--surface1)}
+.ng{font-size:11px;letter-spacing:.02em;color:var(--muted);padding:12px 14px 3px;text-transform:uppercase}
+.ni{display:flex;gap:8px;align-items:flex-start;padding:5px 14px;cursor:pointer;line-height:1.35}
+.ni:hover{background:var(--hover)}.ni.sel{background:var(--sel);font-weight:500}
+.ni .n{color:var(--muted);min-width:14px}
+.dt{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--border2)}
+.d-fl{background:var(--warnbd)}.d-ok{background:var(--okf)}.d-ch{background:var(--dangerf)}.d-ns{background:var(--accf)}
+.legend{font-size:11px;color:var(--muted);padding:10px 14px 0;display:flex;flex-wrap:wrap;gap:4px 10px}
+.legend span{display:inline-flex;align-items:center;gap:4px}.legend .dt{margin:0}
+.main{padding:20px 28px 28px;min-height:620px;max-width:820px}
+h2{font-size:18px;font-weight:600;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px}
+.sec{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin:22px 0 8px}
+.verdict{border-radius:10px;padding:14px 16px;background:var(--dangerbg);border:.5px solid var(--dangerf)}
+.verdict b{font-size:16px;color:var(--danger)}
+.verdict p{margin:4px 0 0;color:var(--text)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--neutral);border-radius:var(--radius);padding:8px 12px}
+.tile div{font-size:12px;color:var(--text2)}.tile b{font-size:18px;font-weight:600}
+.find{border:.5px solid var(--border);border-radius:10px;margin:0 0 10px;overflow:hidden}
+.find .hd{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;cursor:pointer}
+.find .hd:hover{background:var(--hover)}
+.find .num{font-weight:600;color:var(--muted);min-width:16px}
+.find .t{font-weight:600}
+.find .s{color:var(--text2);font-size:13px;margin-top:2px}
+.find .bd{display:none;padding:0 14px 14px 40px}
+.find.open .bd{display:block}
+.find .chev{margin-left:auto;color:var(--muted);transition:transform .15s}
+.find.open .chev{transform:rotate(90deg)}
+.sev{font-size:11px;padding:2px 7px;border-radius:var(--radius);white-space:nowrap;font-weight:500}
+.sev-must{background:var(--dangerbg);color:var(--danger)}
+.sev-should{background:var(--warnbg);color:var(--warn)}
+.sev-know{background:var(--neutral);color:var(--text2)}
+.story{border-left:3px solid var(--border2);padding:2px 0 2px 12px;margin:6px 0 10px}
+.story ol{margin:0;padding-left:18px}
+.kv{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 12px;font-size:13px}
+.kv div:nth-child(odd){color:var(--text2)}
+.proposed{font-size:10.5px;padding:1px 6px;border-radius:6px;border:.5px dashed var(--border2);color:var(--muted);margin-left:4px;white-space:nowrap}
+.tag{font-size:11px;padding:2px 7px;border-radius:var(--radius);background:var(--neutral);color:var(--text2);white-space:nowrap}
+.paper li{margin:3px 0}
+.next{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.box{border:.5px solid var(--border);border-radius:10px;padding:12px 14px;margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+pre{margin:0;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre;overflow-x:auto;background:var(--neutral);border-radius:var(--radius);padding:10px 12px}
+.ad{color:var(--ok)}.rm{color:var(--danger)}.hl{background:var(--warnbg)}
+.cap{font-size:12px;color:var(--text2);margin:0 0 4px}
+.read{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:.5px solid var(--border)}
+.read .no{font-weight:600;color:var(--muted);min-width:16px}
+.read .lines{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block}
+.keys{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text2)}
+.keys span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.q-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.flag{border:.5px solid var(--warnbd);background:var(--warnbg);border-radius:var(--radius);padding:8px 12px;font-size:13px;margin:8px 0}
+.vb{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.vb button{border:0;border-radius:0;padding:6px 12px;color:var(--text2)}
+.vb button+button{border-left:.5px solid var(--border)}
+.vb button.on{background:var(--fill);color:var(--on)}
+.note{width:100%;margin-top:8px;font:inherit;font-size:13px;padding:6px 10px;border:.5px solid var(--border2);border-radius:var(--radius);background:var(--surface);color:var(--text);display:none}
+.dec{padding:10px 0;border-top:.5px solid var(--border)}
+.dec .why{color:var(--text2);font-size:13px}
+.dec .link{font-size:12.5px;margin-top:3px}
+.ok{color:var(--ok)}
+details summary{cursor:pointer;color:var(--accent);font-size:13px;margin-top:10px}
+details ul{font-size:13px;color:var(--text2)}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.modes{display:inline-flex;border:.5px solid var(--border2);border-radius:var(--radius);overflow:hidden;margin-right:12px;vertical-align:middle}
+.modes button{border:0;border-radius:0;padding:4px 10px;font-size:12px;color:var(--text2)}
+.modes button+button{border-left:.5px solid var(--border)}
+.modes button.on{background:var(--fill);color:var(--on)}
+.listen{border:.5px dashed var(--accf);background:rgba(55,138,221,.07);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13.5px}
+.listen b{color:var(--accent)}
+.seen{font-size:12.5px;color:var(--text2);margin-top:2px}
+.seen::before{content:"In the session: ";font-weight:600}
+.map{position:relative;border-radius:14px;overflow:hidden;margin:6px 0 18px;color:#e8e6ff;
+  background:radial-gradient(1200px 500px at 15% 0%,#2a2366 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#123a4a 0%,transparent 55%),#0d0f1f}
+.map::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1px 1px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1px 1px at 140px 80px,#cfd8ff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 260px 40px,#fff 50%,transparent 51%),radial-gradient(1px 1px at 330px 140px,#b9c6ff 50%,transparent 51%),radial-gradient(1px 1px at 90px 170px,#fff 50%,transparent 51%);
+  background-size:380px 200px;animation:twinkle 6s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.35}to{opacity:.7}}
+.map-top{position:relative;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{color:#c9c3ff;border:.5px solid rgba(200,190,255,.35);background:rgba(255,255,255,.04);border-radius:20px;padding:4px 11px;font-size:12px}
+.chips button.on{background:linear-gradient(90deg,#5b6cff,#a46bff);color:#fff;border-color:transparent;box-shadow:0 0 14px rgba(140,110,255,.55)}
+.mlegend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#b5b0e0;align-items:center}
+.mlegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+.fbk{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#ff5d6c;color:#fff;font-size:9.5px;margin-right:3px;box-shadow:0 0 8px #ff5d6c}
+.map-scroll{position:relative;overflow-x:auto;padding:0 6px 10px}
+.map svg text{font-size:12px;fill:#e8e6ff}
+.map .colh{font-size:10.5px;fill:#8f89c7;letter-spacing:.08em;text-transform:uppercase}
+.map .e{fill:none;stroke-dasharray:var(--len,1200);stroke-dashoffset:var(--len,1200);animation:draw 1.1s cubic-bezier(.4,0,.2,1) forwards;animation-delay:var(--d);transition:opacity .25s,stroke-width .25s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.map .e-main{stroke:url(#gmain);stroke-width:1.8;filter:url(#glow)}
+.map .e-hot{stroke:#ff6b7a}
+.map .e-alt{stroke:#7d78b8;stroke-width:1.1;opacity:.55}
+.map .e-alt.e-tried{stroke:#ff8a8a;opacity:.7}
+.map .e-alt.e-better{stroke:#ffc46b;opacity:.8}
+.map .n{opacity:0;animation:pop .5s ease forwards;animation-delay:var(--d);transition:opacity .25s}
+@keyframes pop{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.map .n-root rect{fill:url(#gmain);filter:url(#glow)}
+.map .n-root text{fill:#0d0f1f;font-weight:700;font-size:12.5px}
+.map .n-theme rect{fill:rgba(140,150,255,.12);stroke:rgba(170,170,255,.45)}
+.map .n-theme text{font-weight:600;fill:#d8d4ff}
+.map .n-dec{cursor:default}
+.map .n-dec rect{fill:rgba(20,22,48,.92);stroke:var(--c);stroke-width:1;transition:filter .2s}
+.map .n-dec .src{fill:var(--c);filter:url(#glow)}
+.map .n-dec.hot rect{stroke:#ff6b7a;stroke-width:1.4;filter:url(#glowr);animation:pop .5s ease forwards,pulse 2.4s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .6s)}
+@keyframes pulse{50%{stroke-opacity:.45}}
+.map .n-dec.close rect{stroke-dasharray:4 3}
+.map .n-dec:hover rect{filter:url(#glow)}
+.map .n-alt rect{fill:rgba(255,255,255,.03);stroke:rgba(160,155,220,.35);stroke-dasharray:3 3}
+.map .n-alt text{fill:#a9a4d6;font-size:11.5px}
+.map .n-alt.tried text{fill:#ff9b9b;text-decoration:line-through;text-decoration-color:rgba(255,155,155,.5)}
+.map .n-alt.tried rect{stroke:rgba(255,138,138,.5)}
+.map .n-alt.better text{fill:#ffd590}
+.map .n-alt.better rect{stroke:rgba(255,196,107,.6)}
+.map .fb{cursor:pointer}
+.map .fb circle{fill:#ff5d6c;filter:url(#glowr)}
+.map .fb text{fill:#fff;font-size:10px;font-weight:700}
+.map.focus .e:not(.lit){opacity:.1}
+.map.focus .n-dec:not(.lit)>*,.map.focus .n-alt:not(.lit)>*{opacity:.18}
+.map.focus .e.lit{stroke-width:2.6}
+.mtip{position:absolute;width:280px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:3;
+  background:rgba(18,18,42,.96);border:.5px solid rgba(180,170,255,.4);border-radius:10px;padding:10px 12px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 20px rgba(120,100,255,.25)}
+.tt-src{font-size:11px;margin-bottom:3px}.tt-c{font-weight:600;margin-bottom:4px}.tt-w{color:#c2bde8}.tt-f{color:#ff8f9b;margin-top:6px;font-weight:600}
+.main.mapw{max-width:1150px}
+@media (prefers-reduced-motion:reduce){.map .e,.map .n,.map::before,.map .n-dec.hot rect{animation:none!important;stroke-dashoffset:0;opacity:1}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--fill);color:var(--on);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>Snooze and quiet hours</h1>
+    <div class="meta">Branch snooze-quiet-hours · 11 files · +716 −64 (403 of them tests) · 8 questions</div>
+  </div>
+  <div class="meta"><span class="modes" id="modes"></span><span id="progress">0 of 8 questions reviewed</span></div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div class="wrap" id="wrap"></div>
+<div class="toast" id="toast">Copied, paste it into the chat</div>
+
+<script>
+// ---------- content (would come from tour.md) ----------
+const findings = [
+  {id:"f1", sev:"must", q:3,
+   title:"A reminder can silently never appear",
+   short:"A reminder added during the night can get the number of one that is already held, and is then thrown away.",
+   story:[
+     "Quiet hours are 22:00–08:00. At 23:00 the newest reminder, number 3 (\"call mum\"), comes due. It is held for the morning and removed from the list, as one-off reminders are.",
+     "At 01:00 you add \"pill\" for 02:00. New numbers are the highest number in the list plus one, and the list no longer has 3, so \"pill\" also gets number 3.",
+     "At 02:00 \"pill\" comes due. The held list already has a number 3, so it is skipped, and then deleted like any fired one-off.",
+     "At 08:00 the morning pop-up shows \"call mum\". \"pill\" is gone, with no message."],
+   fix:"Count held reminders when giving out a number.",
+   where:"store.py:111 (numbering) and store.py:169 (holding)",
+   proof:"red test written by the tour: .lgtm/snooze-quiet-hours/repro/test_number_reuse.py"},
+  {id:"f2", sev:"must", q:6,
+   title:"The morning pop-up hides reminders past the eighth, and Done deletes them unseen",
+   short:"The plan promised every held text in the morning pop-up. The pop-up shows 8, then \"and 2 more\".",
+   story:[
+     "Ten reminders are held overnight.",
+     "At 08:00 one pop-up opens with 8 texts and the line \"and 2 more\".",
+     "You click Done. All 10 are cleared, and you never saw 2 of them. (Snooze would bring all 10 back in 10 minutes.)"],
+   fix:"List every text and let the window scroll past a set height.",
+   where:"popup.py:54 (MAX_LINES = 8 at popup.py:15)",
+   proof:"red test written by the tour: .lgtm/snooze-quiet-hours/repro/test_all_texts_listed.py",
+   extra:"The implementer noted this as \"simplified\" instead of reporting it as a change to the plan.", lextra:"Nothing in the session mentions the limit: it was never said or asked."},
+  {id:"f3", sev:"should", q:5,
+   title:"A file locked for more than half a second stops all reminders until restart",
+   short:"Saving retries for half a second, then gives up with an error that nothing catches.",
+   story:[
+     "A virus scanner or a backup tool holds the reminders file open for a second.",
+     "Saving retries 10 times, 50 ms apart, then raises an error inside the background check.",
+     "Nothing catches it, so the background check stops. The app stays open and looks fine, but shows no reminder from then on."],
+   fix:"Catch the error in the background check, keep the change for the next second, and try again.",
+   where:"store.py:88 (gives up), scheduler.py:61 (the loop that dies)",
+   proof:"red test written by the tour: .lgtm/snooze-quiet-hours/repro/test_locked_file.py"},
+  {id:"f4", sev:"should", q:4,
+   title:"Every power cut during a save leaves a stray file behind",
+   short:"Each save writes a temporary file with a new name. One cut off by a power cut is never deleted.",
+   story:[
+     "The power fails while nudge is saving.",
+     "The real reminders file is whole (good: that is what the change set out to do).",
+     "A file such as reminders.json.k3j9.tmp stays in ~/.nudge. The next save picks a new name, so the old one is never cleaned up."],
+   fix:"Delete leftover reminders.json.*.tmp files when nudge starts.",
+   where:"store.py:77",
+   extra:"The implementer's evidence says the next save overwrites it. That was true before a later choice gave every save its own name.", lextra:"Said in the session: a leftover temporary file is overwritten by the next save. That stopped being true when it switched to a new name for every save (seen in the session)."},
+];
+const worth = [
+  {q:5, t:"The test for two simultaneous saves barely tests it.", s:"Its clock never moves, so after the first second the background check stops writing. It would probably still pass without the lock."},
+  {q:6, t:"A long morning list can fill a small screen.", s:"Eight texts that wrap to three lines make a window about 600 px tall. The implementer flagged this to revisit if lists get long."},
+];
+const listenPaper = [
+  "Nobody looked at the real pop-ups during the session: no screenshot, no manual run. One look with py -3.10 -m nudge run covers it.",
+  "A restart during a snooze was never tried with a real process. An automated test stands in for it.",
+  "Five files had their line endings rewritten, so a plain diff shows them as whole-file rewrites. Use git diff --ignore-cr-at-eol, or ask for the line endings to be restored.",
+];
+const paperList = () => L() ? listenPaper : paper;
+const paper = [
+  "Screenshots of the real pop-ups were planned but not taken. Window sizes were measured instead. One look with py -3.10 -m nudge run covers it.",
+  "The planned manual test (snooze, quit nudge, start it again) was not done. An automated test stands in for it.",
+  "Both changes above were logged as touching no review question, so the review manager was never asked again. They did touch questions 1 and 6.",
+  "Five files had their line endings rewritten, so a plain diff shows them as whole-file rewrites. Use git diff --ignore-cr-at-eol, or ask for the line endings to be restored.",
+];
+const questions = [
+  {n:1, kind:"Always", lvl:"quick look", title:"Does every promised behaviour have a test and a place in the code?", short:"Each of the 8 promised behaviours has code and at least one test. The one manual check, a restart during a snooze, was not done.", flags:["paper"], look:"cli.py:104 cmd_run", test:"one or more per promise; 60 pass"},
+  {n:2, kind:"Time logic", lvl:"close", title:"Is every reminder held at night shown once at the end?", short:"One rule decides everything: at the first check that is not in quiet hours, the whole held list is shown and emptied. Midnight, the exact end minute, sleeping past 08:00 and turning quiet hours off all go through it.", flags:[], look:"scheduler.py:36–44", test:"test_scheduler.py: 22:00 held, 07:59:59 held, 08:00 released; test_timeparse.py: past midnight"},
+  {n:3, kind:"Data safety", lvl:"close", title:"Can any save, or an old file, lose quiet hours or held reminders?", short:"Every save reads the whole file, changes its own part and writes everything back, so other parts survive. Old files load: missing parts count as off or empty. But numbering ignores held reminders.", flags:["f1"], look:"store.py:93 _change, store.py:111 add", test:"test_store.py: old file, settings kept after a write"},
+  {n:4, kind:"Data safety", lvl:"close", title:"What survives if the power fails or nudge closes mid-save?", short:"Saves go to a temporary file that is then renamed over the real one, so the real file is always whole. A cut between showing the morning list and emptying it shows the list twice, never zero times.", flags:["f4"], look:"store.py:70 _write_data, scheduler.py:43", test:"judgement only (plus: no temp file left after a normal save)"},
+  {n:5, kind:"At once", lvl:"close", title:"Can a Snooze click and the background check overwrite each other?", short:"One lock per running nudge. The background check holds it for its whole run, and Snooze holds it while saving its copies, so one always waits for the other. Separate nudge commands are not locked out (accepted gap).", flags:["f3","w1"], look:"scheduler.py:36, cli.py:90", test:"test_cli.py: snoozes and checks on two threads (weak, see below)"},
+  {n:6, kind:"Screen states", lvl:"normal", title:"What does each pop-up show, and what if Snooze is double-clicked?", short:"A single pop-up shows its text, a morning pop-up a heading and a list. A second Snooze click is ignored because the window is already closed.", flags:["f2","w2","paper"], look:"popup.py:43 show, popup.py:76 snooze", test:"test_popup.py: single, list, double click"},
+  {n:7, kind:"Error handling", lvl:"normal", title:"What does the quiet command say for wrong input?", short:"Bad times, equal start and end, and the wrong number of values all print a message and save nothing. A damaged saved setting is reported by nudge quiet and treated as off by the background check.", flags:[], look:"cli.py:49 cmd_quiet", test:"test_cli.py: bad input; test_scheduler.py: damaged setting"},
+  {n:8, kind:"Reuse", lvl:"quick look", title:"Was anything built new that existing code already did?", short:"No. The quiet command reuses the existing time parser, Snooze saves through the existing add, and the new save routine replaced the old one instead of sitting beside it.", flags:[], look:"timeparse.py:52", test:"judgement only"},
+];
+const order = ["Always","Time logic","Data safety","At once","Error handling","Screen states","Reuse"];
+const groupOf = k => k==="Always" ? "Always checked" : k;
+
+// ---------- state ----------
+const key = "lgtma-v2-nudge";
+let state = JSON.parse(localStorage.getItem(key) || '{"v":{},"note":{}}');
+const save = () => localStorage.setItem(key, JSON.stringify(state));
+let page = "brief";
+let mode = localStorage.getItem(key+"-mode") || "planned";
+function setMode(m){ mode = m; localStorage.setItem(key+"-mode", m); render(); }
+const L = () => mode === "listen";
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const sevLabel = {must:"Must fix", should:"Should fix", know:"Worth knowing"};
+const dotFor = q => {
+  const v = state.v[q.n];
+  if (v === "right") return "d-ok"; if (v === "change") return "d-ch"; if (v === "unsure") return "d-ns";
+  return q.flags.some(f => f[0]==="f" || f[0]==="w") ? "d-fl" : "";
+};
+function go(p){
+  if (p==="paper"){ page="brief"; render(); document.getElementById("low").scrollIntoView({behavior:"smooth"}); return; }
+  page = p; render(); window.scrollTo(0,0);
+}
+
+// ---------- nav ----------
+function qnav(){
+  let h = "", last = "";
+  for (const k of order) for (const q of questions.filter(x => x.kind===k)) {
+    if (k !== last){ h += `<div class="ng" style="text-transform:none;letter-spacing:0;padding-top:10px">${groupOf(k)} · ${q.lvl}</div>`; last = k; }
+    h += `<div class="ni ${page==="q"+q.n?"sel":""}" onclick="go('q${q.n}')"><span class="dt ${dotFor(q)}"></span><span class="n">${q.n}</span><span>${esc(q.title)}</span></div>`;
+  }
+  h += `<div class="legend"><span><i class="dt d-fl"></i>look closer</span><span><i class="dt d-ok"></i>looks right</span><span><i class="dt d-ch"></i>needs a change</span><span><i class="dt d-ns"></i>not sure</span></div>`;
+  return h;
+}
+function tabs(){
+  const done = questions.filter(q=>state.v[q.n]).length;
+  const t = [
+    ["brief", "Priorities", `<span class="cnt red">${findings.length} to fix</span>`],
+    ["how", "How it works now", ""],
+    ["read", "How to read the code", `<span class="cnt">~130 lines</span>`],
+    ["q", "Questions", `<span class="cnt">${done} of ${questions.length}</span>`],
+    ["hist", "How we got here", ""],
+  ];
+  const cur = page[0]==="q" ? "q" : page;
+  return t.map(([id,label,c])=>`<div class="tab ${cur===id?"on":""}" onclick="go('${id==="q"?lastQ():id}')">${label}${c}</div>`).join("");
+}
+let seenQ = 1;
+const lastQ = () => "q"+seenQ;
+
+// ---------- pages ----------
+function findingCard(f, open){
+  const q = questions.find(x => x.n===f.q);
+  return `<div class="find ${open?"open":""}" onclick="if(event.target.closest('.bd'))return;this.classList.toggle('open')">
+    <div class="hd"><span class="num">${findings.indexOf(f)+1}</span>
+      <div style="flex:1"><div class="t">${esc(f.title)}</div><div class="s">${esc(f.short)}</div></div>
+      <span class="sev sev-${f.sev}">${sevLabel[f.sev]}</span><span class="chev">›</span></div>
+    <div class="bd">
+      <div class="cap">How it happens</div>
+      <div class="story"><ol>${f.story.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>
+      ${(L()&&f.lextra||f.extra)?`<p class="s" style="margin:0 0 10px">${esc(L()&&f.lextra||f.extra)}</p>`:""}
+      <div class="kv">
+        <div>Fix</div><div>${esc(f.fix)}</div>
+        <div>In the code</div><div class="mono">${esc(f.where)}</div>
+        ${f.proof?`<div>Proof</div><div>${esc(f.proof)} <span class="proposed">proposed</span></div>`:""}
+        <div>Question</div><div><a onclick="go('q${q.n}')">${q.n} · ${esc(q.title)}</a></div>
+      </div>
+    </div></div>`;
+}
+
+function brief(){
+  const must = findings.filter(f=>f.sev==="must"), should = findings.filter(f=>f.sev==="should");
+  const low = worth.length + paperList().length;
+  return `<h2>Priorities</h2>
+  <p class="lead">Everything the review found, ranked by what the user of nudge would suffer. Nothing is hidden: low-priority items are at the bottom, not left out.</p>
+  ${L()?`<div class="listen"><b>Watched, not planned.</b> Claude Code designed and built this its own way. LGTMA only recorded the session, then set the questions after the code was written. Evidence comes from the session log: what was said, what was run, and what came out.</div>`:""}
+  <div class="verdict"><b>Not ready yet: 2 broken promises, 2 rare failures</b>
+    <p>All four fixes are small and sit in two files. Everything else the plan promised is built and tested.</p></div>
+  <div class="prio">
+    <a onclick="document.getElementById('must').scrollIntoView({behavior:'smooth'})"><b>${must.length}</b><span>must fix · breaks a promise</span></a>
+    <a onclick="document.getElementById('should').scrollIntoView({behavior:'smooth'})"><b>${should.length}</b><span>should fix · rare, no recovery</span></a>
+    <a onclick="document.getElementById('low').scrollIntoView({behavior:'smooth'})"><b>${low}</b><span>low · worth knowing, paper trail</span></a>
+  </div>
+  <div class="tiles">
+    <div class="tile"><div>Tests</div><b>60 pass</b> <span class="proposed">${L()?"quoted from the session":"re-run by the tour"}</span></div>
+    <div class="tile"><div>Promises kept</div><b>7 of 8</b></div>
+    <div class="tile"><div>Questions</div><b>8</b></div>
+    <div class="tile"><div>Risky code to read</div><b>~130 lines</b></div>
+  </div>
+  <div class="sec" id="must">Must fix: the change breaks a promise</div>
+  ${must.map((f,i)=>findingCard(f,i===0)).join("")}
+  <div class="sec" id="should">Should fix: rare, but nothing recovers by itself</div>
+  ${should.map(f=>findingCard(f,false)).join("")}
+  <div class="sec" id="low">Low priority: worth knowing</div>
+  ${worth.map(w=>lowCard(w.t, w.s, `<a onclick="go('q${w.q}')">Question ${w.q}</a>`, "No fix needed now")).join("")}
+  <div class="sec">Low priority: paper trail (the process, not the behaviour)</div>
+  ${paperList().map(p=>lowCard(p, "", "", "Evidence gap")).join("")}
+  ${L()?`<div class="sec">What planning would have changed</div>
+  <div class="box"><b>3 of the 4 findings sit under questions a review manager sets before any code.</b>
+    <ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px">
+      <li>Reused numbers: data safety, "can a save lose held reminders?"</li>
+      <li>The 8-text limit: it breaks the request "show them together". In a planned run it is caught as a change to the plan while it is written.</li>
+      <li>The locked file: error handling, "what if saving fails?"</li>
+    </ul>
+    <div class="next" style="margin-top:10px"><button onclick="copyText('/lgtma:lgtm ')">Copy: plan the next risky change with /lgtma:lgtm</button></div></div>`:""}
+  <p class="s" style="margin:6px 0 0;font-size:12.5px;color:var(--text2)">The full trace, with every id, stays in <span class="mono">tour.md</span>, <span class="mono">decisions.md</span> and <span class="mono">review-plan.md</span>.</p>
+  <div class="next">
+    <button class="primary" onclick="copyText('Fix findings 1 to 4 from the snooze and quiet hours review, and add each red test to the test suite.')">Copy for chat: fix all four</button>
+    <button onclick="go('how')">Next: how it works now</button>
+  </div>`;
+}
+function lowCard(t, s, link, tag){
+  return `<div class="find"><div class="hd" style="cursor:default"><span class="num">·</span><div style="flex:1"><div class="t" style="font-weight:500">${esc(t)}</div>${s||link?`<div class="s">${esc(s)} ${link}</div>`:""}</div><span class="sev sev-know">${tag}</span></div></div>`;
+}
+
+function how(){
+  return `<h2>How it works now</h2>
+  <p class="lead">The behaviour in plain words. If this matches what you wanted, most of the code is just carrying it out.</p>
+  <div class="box">
+    <p style="margin:0 0 8px">Once a second, a background check reads the reminders file.</p>
+    <ul style="margin:0;padding-left:18px">
+      <li><b>Outside quiet hours</b>, a reminder that is due opens a pop-up, as before.</li>
+      <li><b>During quiet hours</b>, it is added to a <i>held</i> list in the same file instead. A repeating reminder that comes due several times in the night is held once.</li>
+      <li><b>At the first check after quiet hours end</b>, the whole held list opens one pop-up and the list is emptied.</li>
+      <li><b>Snooze 10 min</b> saves a one-off copy due in 10 minutes. Because it is saved, it survives closing nudge. <b>Done</b> only closes the pop-up.</li>
+      <li><b>nudge quiet 22:00 08:00</b> sets quiet hours, <b>nudge quiet off</b> clears them, plain <b>nudge quiet</b> shows them. A change applies within a second, even while nudge is running.</li>
+    </ul>
+  </div>
+
+  <div class="sec">A reminder's life</div>
+  ${lifecycle()}
+  <p class="cap">When a reminder fires, a repeating one waits for its next time and a one-off is removed. The dashed box is where finding 1 happens: a held one-off has left the list, so its number is free for a new reminder.</p>
+
+  <div class="sec">The saved file, before and after</div>
+  <div class="two">
+    <div><div class="cap">Before</div><pre>{
+  "reminders": [
+    {"id": 1, "text": "stand up",
+     "due": "2026-12-21T10:00",
+     "every_seconds": 3600}
+  ]
+}</pre></div>
+    <div><div class="cap">After: two new parts, the old part unchanged</div><pre>{
+  "reminders": [ ...same as before... ],
+<span class="ad">  "quiet_hours": {"start": "22:00",
+                  "end": "08:00"},
+  "held": [
+    {"id": 3, "text": "call mum",
+     "due": "2026-12-21T23:00",
+     "every_seconds": null}
+  ]</span>
+}</pre></div>
+  </div>
+  <p class="cap" style="margin-top:6px">An older nudge still reads this file. If an older nudge saves it, the two new parts are lost (accepted in the plan).</p>
+
+  <div class="sec">Who writes the file</div>
+  <ul style="margin:0;padding-left:18px">
+    <li><b>The background check</b>: holds, shows and moves reminders on. Holds the lock for its whole run.</li>
+    <li><b>The Snooze button</b>: saves the copies. Takes the same lock, so it waits for the check, or the check waits for it.</li>
+    <li><b>Another nudge command</b> (add, remove, quiet) in a second window: not locked out. Two saves at the same moment can lose one of them. An accepted gap, as before this change.</li>
+  </ul>
+  <div class="next"><button onclick="go('read')">Next: how to read the code</button></div>`;
+}
+
+function lifecycle(){
+  const box = (x,y,w,t,sub,dash) => `<g><rect x="${x}" y="${y}" width="${w}" height="46" rx="8" fill="var(--surface1)" stroke="${dash?"var(--warnbd)":"var(--border2)"}" ${dash?'stroke-dasharray="5 4"':''}/><text x="${x+w/2}" y="${y+(sub?20:28)}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text)">${t}</text><text x="${x+w/2}" y="${y+36}" text-anchor="middle" font-size="11" fill="var(--text2)">${sub}</text></g>`;
+  const lab = (x,y,t,a="middle") => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" fill="var(--text2)" style="paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round">${t}</text>`;
+  return `<svg viewBox="0 0 760 320" width="100%" role="img" aria-label="A reminder waits, is held during quiet hours or shown outside them, then snoozed or done">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--text2)"/></marker></defs>
+  <g fill="none" stroke="var(--text2)" stroke-width="1.2" marker-end="url(#ar)">
+    <path d="M160,128 C220,110 240,60 298,54"/>
+    <path d="M160,160 C220,180 240,240 298,246"/>
+    <path d="M450,53 L558,53"/>
+    <path d="M450,247 L558,247"/>
+    <path d="M645,76 L645,222"/>
+    <path d="M375,270 C375,312 95,312 95,177"/>
+    <path d="M590,76 C560,150 260,150 162,145"/>
+  </g>
+  ${box(30,121,130,"Waiting","in the list")}
+  ${box(300,30,150,"Held","in the held list",true)}
+  ${box(300,224,150,"Pop-up","one reminder")}
+  ${box(560,30,170,"Morning pop-up","every held reminder")}
+  ${box(560,224,170,"Closed","")}
+  ${lab(225,86,"due, in quiet hours")}
+  ${lab(225,206,"due, not quiet")}
+  ${lab(504,44,"quiet hours end")}
+  ${lab(504,238,"Done")}
+  ${lab(653,152,"Done","start")}
+  ${lab(400,142,"Snooze: a copy of each")}
+  ${lab(235,306,"Snooze: a copy due in 10 min")}
+  </svg>`;
+}
+
+function read(){
+  const places = [
+    {f:"scheduler.py", l:"27–59", n:33, what:"The background check. Read this first: it is the whole quiet-hours rule. Each second it decides, for every due reminder, whether to show it or hold it, and when to release the held list.",
+     dec:[
+      {c:"One lock held for the whole check", alt:"lock each save on its own: shorter waits, but a Snooze could land between reading the list and writing it back", src:"stated"},
+      {c:"Release the held list at the first check outside quiet hours", alt:"release on the exact end minute: misses it if the PC sleeps through 08:00", src:"stated"},
+      {c:"Show the held list first, then empty it", alt:"empty first: a crash in between would lose the list instead of showing it twice", src:"stated"}],
+     q:[2,5]},
+    {f:"timeparse.py", l:"52–59", n:8, what:"The quiet-hours test itself. Eight lines, but every time question depends on it: a range whose end is before its start runs over midnight.",
+     dec:[
+      {c:"Start counts as quiet, end does not (22:00 quiet, 08:00 not)", alt:"08:00 also quiet: a reminder due at 08:00 would be held and shown a minute late, in the morning list", src:"inferred"},
+      {c:"Equal start and end means never quiet", alt:"always quiet (a 24-hour silence); the quiet command refuses equal times anyway", src:"inferred"}],
+     q:[2]},
+    {f:"store.py", l:"70–100", n:31, what:"Saving. Every change reads the whole file, changes its own part, and writes everything back through a temporary file that is renamed over the real one.",
+     dec:[
+      {c:"Temporary file, then rename", alt:"write in place: a power cut leaves a half-written file", src:"stated"},
+      {c:"A new temporary name for every save", alt:"one fixed name: two saves at once renamed each other's file away", src:"stated", seen:"it used one fixed name first. The two-thread test then failed because the temporary file was gone when it was renamed, and it switched after that run."},
+      {c:"Retry the rename 10 times, 50 ms apart, then give up", alt:"retry until it works, or keep the change for the next second", src:"stated"},
+      {c:"Rewrite the whole file on every change", alt:"one file per part (settings, held list): fewer bytes per save, more files to keep in step", src:"inferred"}],
+     q:[3,4], fnd:[3,4]},
+    {f:"store.py", l:"108–115, 164–171", n:16, what:"Numbering and holding, side by side. A new reminder gets the highest number in the list plus one. Holding skips a reminder whose number is already held.",
+     dec:[
+      {c:"New number = highest number in the list + 1", alt:"a counter saved in the file, which never reuses a number; nobody weighed this, and it is what finding 1 needs", src:"inferred"},
+      {c:"Held reminders are matched by number", alt:"match by text: two different reminders with the same text would merge", src:"stated"}],
+     q:[3], fnd:[1]},
+    {f:"popup.py", l:"43–83", n:41, what:"Building a pop-up and the Snooze button. A single reminder or a list goes through the same function. Snooze hands the reminders back to the command code, so the pop-up never touches the file.",
+     dec:[
+      {c:"Snooze calls back into the command code", alt:"give the pop-up the store, or send the click through a queue: the pop-up would then save files itself", src:"stated"},
+      {c:"Window height follows its content", alt:"a fixed 22 px per line, which cut off the buttons when text wrapped", src:"stated", seen:"it set 22 px per line, measured the real windows, found the buttons cut off, and switched."},
+      {c:"List at most 8 texts, then \"and N more\"", alt:"list all and scroll; not recorded as a choice at all", src:"unlogged"}],
+     q:[6], fnd:[2]},
+  ];
+  const total = places.reduce((a,p)=>a+p.n,0);
+  const badge = d => {
+    let s = d.src;
+    if (L()) s = s==="stated" ? (d.seen ? "seen" : "said") : s==="unlogged" ? "inferred" : s;
+    return badgeOf(s);
+  };
+  const badgeOf = s => ({seen:`<span class="tag" style="background:var(--okbg);color:var(--ok)">seen in the session</span>`, said:`<span class="tag">said in the session</span>`, stated:`<span class="tag">stated at the time</span>`, inferred:`<span class="tag" style="background:var(--warnbg);color:var(--warn)">inferred by the tour</span>`, unlogged:`<span class="tag" style="background:var(--dangerbg);color:var(--danger)">not recorded</span>`}[s]);
+  return `<h2>How to read the code</h2>
+  <p class="lead">A reading order through the logic of the change, findings or not. These ${places.length} places, about ${total} lines, hold every decision that shaped it. Each one lists the choices made there and what they were chosen over.</p>
+  ${places.map((p,i)=>`<div class="read"><span class="no">${i+1}</span><div style="flex:1;min-width:0">
+    <div><span class="mono">${p.f}</span> <span class="mono" style="color:var(--text2)">lines ${p.l}</span></div>
+    <div style="margin:2px 0 6px">${esc(p.what)}</div>
+    <div class="cap">Decisions made here</div>
+    ${p.dec.map(d=>`<div style="padding:4px 0 4px 10px;border-left:2px solid var(--border2);margin:4px 0"><div><b style="font-weight:600">${esc(d.c)}</b> ${badge(d)}</div><div class="s" style="font-size:13px;color:var(--text2)">Over: ${esc(d.alt)}</div>${L()&&d.seen?`<div class="seen">${esc(d.seen)}</div>`:""}</div>`).join("")}
+    <div style="font-size:12.5px;color:var(--text2);margin-top:6px">Questions ${p.q.map(n=>`<a onclick="go('q${n}')">${n}</a>`).join(", ")}${p.fnd?` · finding${p.fnd.length>1?"s":""} ${p.fnd.join(", ")}`:" · no findings: correct, but central to the change"}</div>
+  </div><span class="lines">${p.n} lines</span></div>`).join("")}
+  <div class="sec">The rest of the change</div>
+  <div class="bar"><i style="width:${(total/716*100).toFixed(1)}%;background:var(--dangerf)"></i><i style="width:${((716-total-403)/716*100).toFixed(1)}%;background:var(--warnbd)"></i><i style="width:${(403/716*100).toFixed(1)}%;background:var(--okf)"></i></div>
+  <div class="keys"><span style="--c:var(--dangerf)">read in order · ${total}</span><span style="--c:var(--warnbd)">skim · ${716-total-403}</span><span style="--c:var(--okf)">tests · 403, read by name</span></div>
+  <ul style="padding-left:18px;margin-top:12px">
+    <li><b>Skim</b>: the quiet command's argument checks (cli.py) and the README.</li>
+    <li><b>Tests</b>: their names read as the promises ("08:00 releases the held list"). Read one only if its question worries you.</li>
+  </ul>
+  <div class="next"><button onclick="go('q1')">Next: the questions</button></div>`;
+}
+
+function qpage(n){
+  const q = questions.find(x=>x.n===n);
+  const idx = questions.indexOf(q);
+  const fl = q.flags.map(f=>{
+    if (f==="paper") return `<div class="flag">Paper trail: planned evidence for this question is missing. <a onclick="go('paper')">Details</a></div>`;
+    if (f[0]==="w") { const w = worth[+f.slice(1)-1]; return `<div class="flag">${esc(w.t)} ${esc(w.s)}</div>`; }
+    const fd = findings.find(x=>x.id===f); const i = findings.indexOf(fd)+1;
+    return `<div class="flag"><b>Finding ${i} · ${sevLabel[fd.sev]}:</b> ${esc(fd.title)}. <a onclick="go('brief')">How it happens</a></div>`;
+  }).join("");
+  const v = state.v[n] || "";
+  return `<div class="q-tags"><span class="tag">${groupOf(q.kind)} · ${q.lvl}</span><span class="tag">Question ${n} of ${questions.length}</span>${L()?`<span class="tag" style="background:rgba(55,138,221,.1);color:var(--accent)">set after the code was written</span>`:""}${q.flags.length?`<span class="tag" style="background:var(--warnbg);color:var(--warn)">${q.flags.length} to look at</span>`:""}</div>
+  <h2>${esc(q.title)}</h2>
+  <div class="sec" style="margin-top:14px">In short</div>
+  <p style="margin:0">${esc(q.short)}</p>
+  ${fl}
+  <div class="sec">Where to look</div>
+  <div class="mono">${esc(q.look)}</div>
+  <div class="sec">Test</div>
+  <div>${esc(q.test)}</div>
+  <div class="sec">Your verdict</div>
+  <div class="vb">${["right","change","unsure"].map(k=>`<button class="${v===k?"on":""}" onclick="verdict(${n},'${k}')">${{right:"Looks right",change:"Needs a change",unsure:"Not sure"}[k]}</button>`).join("")}</div>
+  <input class="note" id="note" placeholder="One line: what needs to change, or what you are unsure about" value="${esc(state.note[n]||"")}" oninput="state.note[${n}]=this.value;save()" style="display:${v&&v!=="right"?"block":"none"}">
+  <div class="next">${idx<questions.length-1?`<button onclick="go('q${questions[idx+1].n}')">Next question</button>`:`<button class="primary" onclick="copyVerdicts()">Finish: copy my review for chat</button>`}</div>`;
+}
+
+function hist(){
+  const linked = [
+    {t:"Snooze copies get a new number, with no link to the original", who:"designer's choice", lwho:"said in the session", why:"one-off reminders are deleted when they fire, so there is nothing to link to.", link:"Numbering is where finding 1 lives: new numbers ignore held reminders.", bad:true},
+    {t:"Every save gets a temporary file with its own name", who:"implementer", lwho:"seen in the session", why:"two saves at once renamed each other's temporary file away.", link:"This caused finding 4: a file cut off by a power cut is never overwritten, so it is never cleaned up.", bad:true},
+    {t:"Saving retries for half a second, then raises an error", who:"implementer", lwho:"said in the session", why:"Windows briefly refuses to replace a file another program has open.", link:"Nothing catches the error: finding 3.", bad:true},
+    {t:"One Snooze and one Done for the whole morning list", who:"suggested, you accepted", lwho:"said in the session; you agreed in chat", why:"one button per reminder makes a tall window.", link:"A close call: per-reminder Done would also have avoided finding 2's unseen deletes."},
+    {t:"A damaged quiet-hours setting counts as off in the background check", who:"implementer", lwho:"inferred by the tour", why:"a pop-up at night beats a lost reminder.", link:"A close call: the opposite choice is defensible. Checked: the code does this."},
+  ];
+  const rest = ["Quiet hours are saved in the reminders file, not a separate settings file","Snoozes are saved, not kept in memory","Held reminders are saved, once each","Quiet hours apply to the console mode too","Release happens at the first check after quiet hours, not on the exact minute","Reminders missed while nudge was closed behave as before","One lock per running nudge, not a file lock","Show the morning list first, then empty it, so a crash shows it twice instead of never","New parts of the file sit at the top level, so an older nudge still reads it","A bad quiet-hours value is an error nudge quiet can report","Snooze calls back into the command code, so the pop-up stays a plain view","Pop-up height follows its content","One quiet command with values instead of sub-commands","A new branch for the change","Plus 3 more, smaller"];
+  return `<h2>How we got here</h2>
+  ${L()?`<div class="listen"><b>No design step was recorded.</b> These come from the session: what Claude said, what it tried and dropped, and what the tour inferred from the code where nothing was said.</div>
+  <p class="lead">22 decision points were found. These 5 matter for this review: 3 are linked to a finding, 2 were close calls.</p>`:`<p class="lead">22 decisions were recorded. These 5 matter for this review: 3 are linked to a finding, 2 were close calls. The reasons are the ones stated at the time.</p>`}
+  ${decisionMap()}
+  <div class="sec">The five that matter, in words</div>
+  ${linked.map(d=>`<div class="dec"><div><b>${esc(d.t)}</b> <span class="tag">${esc(L()?d.lwho:d.who)}</span></div><div class="why">Because ${esc(d.why)}</div><div class="link" style="color:${d.bad?"var(--danger)":"var(--text2)"}">${esc(d.link)}</div></div>`).join("")}
+  <details><summary>Show the other 17 (none linked to a finding; each checked against the code)</summary><ul>${rest.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></details>
+  ${L()?`<div class="sec">Tried and dropped in the session</div>
+  <ul style="padding-left:18px;margin:0;font-size:13.5px">
+    <li>One fixed temporary file name: the two-thread test failed, so every save got its own name. This later caused finding 4.</li>
+    <li>A fixed 22 px per line for the pop-up: the buttons were cut off when text wrapped, so the height follows the content.</li>
+  </ul>`:""}
+  <div class="sec">Considered and left out</div>
+  <ul style="padding-left:18px;margin:0;color:var(--text2);font-size:13px">
+    <li>Clock changes shifting quiet hours: no failure case found.</li>
+    <li>Keyboard access to Snooze and Done: keyboard use does not change.</li>
+    <li>Which numbers a snoozed copy can get: folded into question 3, which is where finding 1 turned up.</li>
+  </ul>`;
+}
+
+// ---------- decision map ----------
+const SRC = {
+  you:{c:"#7ee0a1", l:"your pick", ll:"you agreed in chat"},
+  designer:{c:"#8ab4ff", l:"designer's choice", ll:"said in the session"},
+  stated:{c:"#8ab4ff", l:"stated at the time", ll:"said in the session"},
+  seen:{c:"#5fe3d0", l:"stated at the time", ll:"seen in the session"},
+  inferred:{c:"#ffc46b", l:"inferred by the tour", ll:"inferred by the tour"},
+  unlogged:{c:"#ff8a8a", l:"not recorded", ll:"inferred by the tour"},
+};
+const tree = [
+  {t:"Where the data lives", d:[
+    {c:"Quiet hours saved in reminders.json", s:"you", why:"one file to keep in step; a flag on run would not survive a restart.",
+     alt:[{t:"a separate settings.json"},{t:"a flag on nudge run"}]},
+    {c:"New parts at the top level of the file", s:"stated", why:"an older nudge still reads data[\"reminders\"].",
+     alt:[{t:"a nested \"settings\" object"}]}]},
+  {t:"Snooze", d:[
+    {c:"Snooze saves a one-off copy", s:"you", why:"a restart would lose an in-memory timer.",
+     alt:[{t:"an in-memory timer"}]},
+    {c:"The copy gets a new number, no link", s:"designer", why:"one-off reminders are deleted when they fire.", f:[1],
+     alt:[{t:"a snoozed_until field on the original"}]},
+    {c:"Snooze calls back into the command code", s:"stated", why:"the pop-up stays a plain view and never saves files.",
+     alt:[{t:"the pop-up owns the store"},{t:"send the click through a queue"}]}]},
+  {t:"Quiet hours", d:[
+    {c:"Held reminders saved in the file, once each", s:"you", why:"memory would lose them on close; saving every firing floods the list.",
+     alt:[{t:"hold every firing"},{t:"keep them in memory"}]},
+    {c:"Release at the first check outside quiet hours", s:"stated", why:"the exact minute is missed if the PC sleeps through 08:00.",
+     alt:[{t:"release on the exact end minute"}]},
+    {c:"Show the list first, then empty it", s:"stated", why:"a crash in between shows the list twice instead of never.",
+     alt:[{t:"empty first, then show"}]},
+    {c:"A damaged setting counts as off", s:"stated", why:"a pop-up at night beats a lost reminder.", close:true,
+     alt:[{t:"count it as always quiet"},{t:"stop nudge with an error"}]}]},
+  {t:"Saving", d:[
+    {c:"Temporary file, then rename", s:"stated", why:"a power cut leaves the old file whole.",
+     alt:[{t:"write in place"}]},
+    {c:"A new temporary name for every save", s:"seen", why:"two saves at once renamed each other's file away.", f:[4],
+     alt:[{t:"one fixed name", tried:"the two-thread test failed"}]},
+    {c:"Retry 10 × 50 ms, then raise", s:"stated", why:"Windows briefly refuses to replace an open file.", f:[3],
+     alt:[{t:"keep the change for the next second"}]}]},
+  {t:"Numbering", d:[
+    {c:"New number = highest in the list + 1", s:"inferred", why:"nobody weighed it; it ignores held reminders.", f:[1],
+     alt:[{t:"a counter saved in the file", better:true}]}]},
+  {t:"The pop-up", d:[
+    {c:"One Snooze and one Done for the list", s:"you", why:"per-reminder buttons make a tall window.", close:true,
+     alt:[{t:"buttons per reminder"}]},
+    {c:"At most 8 texts, then \"and N more\"", s:"unlogged", why:"never recorded as a choice; breaks \"show them together\".", f:[2],
+     alt:[{t:"list all and scroll", better:true}]},
+    {c:"Height follows the content", s:"seen", why:"fixed heights cut off the buttons when text wrapped.",
+     alt:[{t:"22 px per line", tried:"the buttons were cut off"}]}]},
+];
+let mapFilter = "all";
+const visible = d => mapFilter==="all" || (mapFilter==="find" && d.f) || (mapFilter==="close" && d.close) || (mapFilter==="inferred" && (d.s==="inferred" || d.s==="unlogged"));
+
+function decisionMap(){
+  const RH = 34, X = {root:16, theme:180, dec:360, alt:700}, decW = 290;
+  let y = 30, nodes = [], edges = [];
+  const themes = tree.map(th => ({...th, d: th.d.filter(visible)})).filter(th => th.d.length);
+  if (!themes.length) return `<div class="map"><p style="color:#c9c3ff;padding:30px">Nothing matches this filter.</p></div>`;
+  for (const th of themes){
+    const ys = [];
+    for (const d of th.d){
+      const rows = Math.max(1, d.alt.length);
+      const altYs = d.alt.map((a,i)=> y + i*RH);
+      const dy = y + (rows-1)*RH/2;
+      ys.push(dy);
+      d._y = dy; d._altYs = altYs;
+      y += rows*RH + 12;
+    }
+    th._y = (ys[0] + ys[ys.length-1]) / 2;
+    y += 14;
+  }
+  const H = y + 10, rootY = (themes[0]._y + themes[themes.length-1]._y)/2, W = 970;
+  const curve = (x1,y1,x2,y2) => `M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}`;
+  let svg = "", depth = 0;
+  const srcOf = s => SRC[s];
+  // edges root -> theme -> decision -> alternatives
+  themes.forEach((th,ti) => {
+    svg += `<path class="e e-main" style="--d:${0.1+ti*0.08}s" d="${curve(X.root+140,rootY,X.theme,th._y)}"/>`;
+    th.d.forEach((d,di) => {
+      const hot = d.f ? " e-hot" : "";
+      svg += `<path class="e e-main${hot}" data-k="${ti}-${di}" style="--d:${0.5+ti*0.08+di*0.05}s" d="${curve(X.theme+150,th._y,X.dec,d._y)}"/>`;
+      d.alt.forEach((a,ai) => {
+        svg += `<path class="e e-alt${a.tried?" e-tried":""}${a.better?" e-better":""}" data-k="${ti}-${di}" style="--d:${1.0+ti*0.08+di*0.05}s" d="${curve(X.dec+decW,d._y,X.alt,d._altYs[ai])}"/>`;
+      });
+    });
+  });
+  // nodes
+  svg += `<g class="n n-root" style="--d:0s"><rect x="${X.root}" y="${rootY-22}" width="140" height="44" rx="22"/><text x="${X.root+70}" y="${rootY-3}" text-anchor="middle" class="t-root">Snooze and</text><text x="${X.root+70}" y="${rootY+13}" text-anchor="middle" class="t-root">quiet hours</text></g>`;
+  themes.forEach((th,ti) => {
+    svg += `<g class="n n-theme" style="--d:${0.3+ti*0.08}s"><rect x="${X.theme}" y="${th._y-15}" width="150" height="30" rx="15"/><text x="${X.theme+75}" y="${th._y+4}" text-anchor="middle">${esc(th.t)}</text></g>`;
+    th.d.forEach((d,di) => {
+      const s = srcOf(d.s), lab = L() ? s.ll : s.l;
+      const fb = d.f ? d.f.map((n,i)=>`<g class="fb" onclick="event.stopPropagation();go('brief')"><circle cx="${X.dec+decW+14+i*22}" cy="${d._y-17}" r="9"/><text x="${X.dec+decW+14+i*22}" y="${d._y-13.5}" text-anchor="middle">${n}</text></g>`).join("") : "";
+      svg += `<g class="n n-dec${d.f?" hot":""}${d.close?" close":""}" data-k="${ti}-${di}" style="--d:${0.7+ti*0.08+di*0.05}s;--c:${s.c}"
+        onmouseenter="mapHover(event,'${ti}-${di}')" onmouseleave="mapHover(event,null)">
+        <rect x="${X.dec}" y="${d._y-14}" width="${decW}" height="28" rx="8"/>
+        <circle cx="${X.dec+13}" cy="${d._y}" r="4" class="src"/>
+        <text x="${X.dec+25}" y="${d._y+4}">${esc(d.c)}</text></g>${fb}`;
+      d.alt.forEach((a,ai) => {
+        const ay = d._altYs[ai];
+        svg += `<g class="n n-alt${a.tried?" tried":""}${a.better?" better":""}" data-k="${ti}-${di}" style="--d:${1.2+ti*0.08+di*0.05}s">
+          <rect x="${X.alt}" y="${ay-12}" width="255" height="24" rx="12"/>
+          <text x="${X.alt+12}" y="${ay+4}">${a.tried?"✕ tried: ":a.better?"◇ ":""}${esc(a.t)}</text></g>`;
+      });
+    });
+  });
+  const tips = {};
+  themes.forEach((th,ti)=>th.d.forEach((d,di)=>{ tips[`${ti}-${di}`] = d; }));
+  window._mapTips = tips;
+  return `<div class="map" id="map">
+    <div class="map-top">
+      <div class="chips">${[["all","Everything"],["find","Linked to a finding"],["close","Close calls"],["inferred","Not stated by anyone"]].map(([k,l])=>`<button class="${mapFilter===k?"on":""}" onclick="mapFilter='${k}';render()">${l}</button>`).join("")}</div>
+      <div class="mlegend"><span><i style="background:#7ee0a1"></i>${L()?"you agreed":"your pick"}</span><span><i style="background:#8ab4ff"></i>${L()?"said":"stated"}</span><span><i style="background:#5fe3d0"></i>${L()?"seen in the session":"tried first"}</span><span><i style="background:#ffc46b"></i>inferred</span><span><i style="background:#ff8a8a"></i>not recorded</span><span><b class="fbk">1</b> finding</span></div>
+    </div>
+    <div class="map-scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:820px;display:block">
+      <defs>
+        <linearGradient id="gmain" x1="0" x2="1"><stop offset="0" stop-color="#8ab4ff"/><stop offset="1" stop-color="#c79bff"/></linearGradient>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glowr" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <text x="${X.theme+75}" y="14" text-anchor="middle" class="colh">area</text>
+      <text x="${X.dec+decW/2}" y="14" text-anchor="middle" class="colh">chosen</text>
+      <text x="${X.alt+128}" y="14" text-anchor="middle" class="colh">chosen over</text>
+      ${svg}
+    </svg></div>
+    <div class="mtip" id="mtip"></div>
+  </div>`;
+}
+function mapHover(ev, k){
+  const map = document.getElementById("map"), tip = document.getElementById("mtip");
+  map.classList.toggle("focus", !!k);
+  map.querySelectorAll("[data-k]").forEach(el => el.classList.toggle("lit", el.dataset.k===k));
+  if (!k){ tip.style.opacity = 0; return; }
+  const d = window._mapTips[k], s = SRC[d.s];
+  tip.innerHTML = `<div class="tt-src" style="color:${s.c}">● ${L()?s.ll:s.l}</div><div class="tt-c">${esc(d.c)}</div><div class="tt-w">Because ${esc(d.why)}</div>${d.f?`<div class="tt-f">Linked to finding ${d.f.join(", ")}: open Priorities</div>`:""}${d.close?`<div class="tt-w" style="color:#ffc46b">A close call: a reviewer could reasonably choose the other way.</div>`:""}`;
+  const r = map.getBoundingClientRect(), g = ev.currentTarget.getBoundingClientRect();
+  tip.style.left = Math.min(g.left - r.left + 40, r.width - 300) + "px";
+  tip.style.top = (g.bottom - r.top + 16) + "px";
+  tip.style.opacity = 1;
+}
+function animateMap(){
+  document.querySelectorAll("#map path.e").forEach(p => { const l = p.getTotalLength(); p.style.setProperty("--len", l); });
+}
+
+// ---------- actions ----------
+function verdict(n,k){ state.v[n] = state.v[n]===k ? undefined : k; save(); render(); const el=$("#note"); if(el&&el.style.display==="block") el.focus(); }
+function copyText(t){ navigator.clipboard?.writeText(t); const el=$("#toast"); el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),1600); }
+function copyVerdicts(){
+  const by = k => questions.filter(q=>state.v[q.n]===k);
+  const line = q => state.note[q.n] ? `${q.n} (${state.note[q.n]})` : `${q.n}`;
+  const none = questions.filter(q=>!state.v[q.n]).map(q=>q.n);
+  copyText([`My review of "Snooze and quiet hours":`,
+    `Looks right: ${by("right").map(q=>q.n).join(", ")||"none"}`,
+    `Needs a change: ${by("change").map(line).join("; ")||"none"}`,
+    `Not sure: ${by("unsure").map(line).join("; ")||"none"}`,
+    `Not reviewed: ${none.join(", ")||"none"}`].join("\n"));
+}
+
+// ---------- render ----------
+function render(){
+  if (page[0]==="q") seenQ = +page.slice(1);
+  $("#modes").innerHTML = ["planned","listen"].map(m=>`<button class="${mode===m?"on":""}" onclick="setMode('${m}')">${m==="planned"?"Planned run":"Listen run"}</button>`).join("");
+  $("#tabs").innerHTML = tabs();
+  const w = $("#wrap");
+  w.className = "wrap" + (page==="brief" ? " first" : "");
+  if (page[0]==="q"){
+    w.innerHTML = `<div class="qgrid"><nav class="nav">${qnav()}</nav><main class="main">${qpage(seenQ)}</main></div>`;
+  } else {
+    const body = {brief, how, read, hist}[page]();
+    w.innerHTML = `<main class="main wide${page==="hist"?" mapw":""}">${body}</main>`;
+    if (page==="hist") animateMap();
+  }
+  const done = questions.filter(q=>state.v[q.n]).length;
+  $("#progress").textContent = `${done} of ${questions.length} questions reviewed`;
+}
+render();
+</script>
+</body>
+</html>

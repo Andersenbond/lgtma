@@ -1,122 +1,216 @@
-# Tour format
+# Tour format (report v2)
 
-The tour reads top-down: what changed, what departed from the design, what was and was not
-covered, what to look at first, then one walk per review point and requirement in the order
-the code runs. Sections in exactly this order; omit none (write "None." when empty).
+The tour is a report for a person deciding whether to accept the change. The goal: reading
+it is easier than reading the code. It opens with what to do, then how the change works,
+then where to look in the code, then the review questions, then how the change got its
+shape. The full trace for audits comes last.
 
-Limits: at most 7 steps per requirement, at most 2 sentences of reasoning, at most 7
-numbered hotspots (FLAG and Not covered always numbered), review point evidence in at most
-4 bullets or one small table, readable in about 10 minutes for a change of around 20 files.
+Each `## ` section becomes a tab in the HTML view, in this order. Keep the headings exactly
+as written; omit none (write "None." when one is empty). The page also reads two fixed
+formats, the finding blocks and the `lgtm-decisions` block: follow them to the letter, or
+those parts show as plain text.
+
+## Who reads what
+
+- **Priorities**: everyone. Must be enough on its own to decide.
+- **How it works now**: anyone who did not write the change.
+- **Code tour**: reviewers who read code.
+- **Questions**: reviewers who sign off question by question.
+- **How we got here**: anyone asking why it is built this way.
+- **Full record**: audits. Ids live here.
+
+## Writing rules
+
+- **Plain words first.** In every section but Full record, name things by what they do.
+  Ids (REQ, RP, CH, DEV, L) appear only in the small tag lines shown below and in Full
+  record. File locations go in backticks as `path:line`.
+- **Each finding once.** A finding is told in Priorities. Everywhere else, refer to it as
+  "finding 2"; never retell it.
+- **Concrete cases.** Every finding is a situation and its wrong result, told as short
+  numbered steps. What you cannot state that way goes under "Left out of this tour".
+- **Stated, seen or inferred.** Reasons come from `plan.md` and `decisions.md` only.
+  Choices you work out yourself from the code are marked "inferred by the tour"; never
+  present them as the implementer's.
+- **No estimates presented as data.** No planned-coverage percentages.
+- Markdown only, no HTML. Mermaid for diagrams; never put ";" or "#" in a label.
 
 ## Template
 
-```markdown
-# Tour: <change name> (<n> files, <n> requirements, <n> review points)
+````markdown
+# Review: <change name>
 
 <One or two sentences: what the change does.>
 
+<n> files · +<added> −<removed> (<n> of them tests) · <n> questions · against <base>, <YYYY-MM-DD>
+
 > Reading guide, not proof of correctness. Locations were opened by the tour writer;
-> reasoning is the implementer's account from decisions.md. Generated <YYYY-MM-DD>
-> against <base>.
+> reasons are the implementer's and designer's, from plan.md and decisions.md.
 
-## Deviations
+## Priorities
 
-### DEV-nn <title>
+**Verdict:** <Ready / Ready with small fixes / Not ready yet>: <the count in plain words,
+for example "2 broken promises, 2 rare failures">. <One sentence: how big the fixes are,
+and what is fine.>
+
+Tests: <what you ran and the result, for example "ran `py -3.10 -m pytest` → 60 passed";
+or "not run: <why>">
+
+### 1. <Finding title: what goes wrong, in plain words>
+Must fix · question <n> · `<path:line>`
+
+<One sentence summary.>
+
+1. <Step of the concrete case.>
+2. <Step.>
+3. <The wrong result.>
+
+Fix: <the smallest change that fixes it, in one sentence>
+Proof: <`<working folder>/repro/<file>` fails now, as expected; or "no proof test: <why>">
+Note: <optional, one line: for example how the log described it>
+
+### 2. ...
+Should fix · question <n> · `<path:line>`
+...
+
+### Worth knowing
+- <One line: what and why it does not need a fix now> (question <n>)
+
+### Paper trail
+- <One line: missing evidence, a deviation not logged or not re-planned, a wrong log claim>
+
+## How it works now
+
+<Three to six bullets: what the feature does now, in plain words, from the code you read.
+Each bullet one behaviour.>
+
+<If the change has a main thing with states (an order, a job, a reminder, a connection),
+its life as a Mermaid state diagram:>
+
+```mermaid
+stateDiagram-v2
+    Waiting --> Held: due in quiet hours
+```
+
+<If saved data, a schema, a file format or an API contract changed, before and after as
+two small examples (JSON, SQL, a struct) with "Before" and "After" labels. If several
+threads or processes touch shared data, a bullet list "Who writes <the data>", one bullet
+each, saying what protects it.>
+
+## Code tour
+
+You do not need to read all <n> changed lines. These <n> places, about <n> lines, hold the
+logic and every decision that shaped it.
+
+### 1. `<path>` lines <a>–<b> · <n> lines
+<What this code does, in one or two plain sentences, and why to read it first.>
+
+Decisions made here:
+- <What was chosen> (<stated at the time / inferred by the tour / not recorded>). Over:
+  <the alternative and its cost>.
+
+Questions <n>, <n> · <findings <n> / no findings: correct, but central to the change>
+
+### 2. ...
+
+The rest: <what to skim, for example argument checks and README; tests (<n> lines), read
+by name>.
+
+## Questions
+
+### <n>. <the question's plain title from the review plan>
+<Kind of risk> · <level> · <Evidence found / Evidence missing / FLAG: evidence disagrees
+with code>
+
+In short: <two or three plain sentences: how the code answers the question>
+Findings: <finding <n>, or "none">
+Where to look: `<path:line>`, `<path:line>`
+Test: <test names, or "judgement only">
+
+### <n>. ...
+
+## How we got here
+
+```lgtm-decisions
+area: <area of the code, plain words>
+- <choice> | source: <you / designer / stated / tried / inferred / not recorded> | why: <reason> | finding: <n> | close | over: <alternative>; <alternative> (tried: <what happened>); <alternative> (better)
+```
+
+<Then, in words, only the decisions linked to a finding and the close calls:>
+
+- **<choice>** (<source>): because <reason>. <How it links to a finding, or why it is a
+  close call.>
+
+Left out by the review manager: <its "Considered, left out" lines in plain words, or
+"none">.
+
+Left out of this tour: <things you noticed and judged not worth a finding, one line each
+with the reason, at most 5, or "none">.
+
+## Full record
+
+### Deviations
+#### DEV-nn <title>
 - Plan said: ...
 - Implemented: ... (`path:line`)
 - Effect: ...
-- Handled: ... (or "FLAG: not sent back to the review manager" if it touches a review
-  point and the log shows no re-plan)
+- Handled: ... (or "FLAG: not sent back to the review manager")
 
-## Review coverage
-
-Planned (estimate from the review plan): ~<nn>% overall.
-
-| Code area | Planned | Located by the tour writer | Not reached |
-| --- | --- | --- | --- |
-| <area> | ~<nn>% or — | <all / partly / none of its points> | <files> |
-
-Kinds of risk: every row of the review plan's "Kinds of risk" table, with its level. A kind
-that was off says so and why: it was not checked.
-
-| Kind of risk | Level | State |
-| --- | --- | --- |
-| <kind> | <off / quick look / normal / close> | covered (RP-nn) / off: <reason>, not checked / not covered — look here |
-
-Risks: every risk from `plan.md`, with what the review plan said would check it and
-whether that exists.
-
-| Risk | REQ | Planned check | Present |
-| --- | --- | --- | --- |
-| <risk> | REQ-nn | <test / RP-nn / both> | yes / test missing / evidence missing |
-
-| REQ | Behaviour | Located | Flags |
-| --- | --- | --- | --- |
-| REQ-01 | ... | yes / partly / no | <n> |
-
-Untraced changes: <changed files no REQ path or RP anchor reaches, or "none">.
-Tests: <changed test files and what they test>.
-
-Measured coverage needs the check script (not in this version).
-
-## Hotspots
-
-In priority order: writer disagreements and unlogged deviations, evidence that disagrees
-with the code, not-covered gaps (including missing planned tests), untraced changes,
-observations, possible duplicates, items the implementer marked unsure or simplified,
-missing evidence.
-
-1. <What could go wrong or needs a look, in one plain sentence> (<REQ/RP id>, `path:line`).
-   FLAG / Not covered / Observation / Possible duplicate / Unsure
-
-Minor: <only when there are more than 7 hotspots: the rest, a few words and `path:line`
-each, separated by semicolons; never a FLAG or Not covered item>
-
-## Review points
-
-Grouped by kind of risk, in the review plan's order, with the kind's level in the heading.
-One block per kept review point.
-
-### <Kind of risk> · <quick look / normal check / close check>
-
-#### <plain question title from the review plan>
-_RP-nn · <its "In short" name> · <quick look / normal check / close check>_ — Evidence found / Evidence missing / FLAG: evidence disagrees with code
-
-`path:line` (main anchor)
-
-<The evidence, condensed to at most 4 bullets or one small table: state list, allocation
-table, timeout and why, request flow.>
-
-FLAG: <if any>
-
-Test: <paired test, or "Reviewed, no test"> · Review size: <quick/medium/deep>
-
-## Requirements
-
-### REQ-nn <behaviour>
+### Requirements
+#### REQ-nn <behaviour>
 Entry: `path:line` <symbol>, <trigger>
-
 1. `path:line` <symbol>: <one line>
-2. ...
+Why (decision log): <at most 2 sentences, or "not recorded">. Choices: <CH ids, or none>.
+New: <symbols> | Reused: <symbols> | Unsure: <items, with their "revisit when">
+FLAG: <disagreement with the log, or what could not be located>
 
-Why (decision log): <at most 2 sentences>. Rejected: <alternative> because <reason>, or
-"Rejected: none recorded".
-New: <symbols> | Reused: <symbols> | Unsure: <items or none>
-FLAG: <disagreement with the log, or what could not be located — never a guess>
+### Kinds of risk
+- <kind> · <level> · <covered by question <n> / off: <reason> / not covered>
 
-## Suggested diagrams
+### Tests and untraced changes
+Tests: <changed test files and what they test>.
+Untraced: <changed files no requirement or question reaches, or "none">.
+````
 
-<From the review plan, each with its reason; draw them as Mermaid only if the review plan
-kept them. "None." otherwise. The HTML view draws them, so keep labels short and plain, and
-never put ";" or "#" in a label.>
-```
+## The finding blocks
+
+- One `### <n>. <title>` per Must fix and Should fix finding, numbered in order across
+  both, Must fix first.
+- The line under the title starts with the tier, exactly `Must fix` or `Should fix`, then
+  ` · question <n>` (or ` · no question`), then ` · ` and the main location in backticks.
+- Then the summary sentence, the numbered steps, and the `Fix:`, `Proof:` and optional
+  `Note:` lines, each starting a line.
+- Worth knowing and Paper trail are each one `### ` heading with one bullet per item.
+  They are always shown in full, never folded away.
+- Tiers: **Must fix**: a requirement not met, data lost or wrong, a crash or hang the user
+  would hit. **Should fix**: rare, but nothing recovers by itself. **Worth knowing**: weak
+  tests, shortcuts, unsure items, possible duplicates. **Paper trail**: missing evidence,
+  deviations not logged or not re-planned, wrong log claims where the code is fine. One
+  problem that is both a process gap and a broken promise is Must fix, with the process
+  part in its `Note:`.
+
+## The lgtm-decisions block
+
+One fenced block with the language `lgtm-decisions`. Lines:
+
+- `area: <name>` starts a group (at most 8 groups).
+- `- <choice> | <field> | <field> ...` is one decision, in its area. Fields, separated by
+  ` | `, in any order after the choice:
+  - `source: <you / designer / stated / tried / inferred / not recorded>`: the user's
+    pick; the designer's choice in plan.md; stated in decisions.md; stated, and the log or
+    session shows an alternative was tried first; worked out by you; or in the code but
+    missing from the log.
+  - `why: <reason>`, from the log; for `inferred`, your reading of the code, said as such.
+  - `finding: <n>` or `finding: <n>, <n>` when the choice led to a finding.
+  - `close` when a reviewer could reasonably have chosen the other way.
+  - `over: <alt>; <alt>`: the alternatives. Mark one `(tried: <what happened>)` only when
+    the log shows it was tried. Mark one `(better)` only when it is the fix of a finding.
+- Include every CH entry, every design decision from plan.md, and the choices you
+  inferred. No line breaks inside a decision line.
 
 ## Rules
 
 - Steps follow execution order, not file order.
-- A location is `path:line symbol`, path from the repository root, line from the current
-  file, opened by you.
-- "Why" comes only from the decision log; "Why: not recorded" when it has none.
-- Where you cannot locate a requirement, or your location differs from the log, say so in
-  a FLAG instead of guessing; it also goes in Hotspots.
-- Show only the review points kept in the confirmed review plan.
+- Every location is one you opened, with the line from the current file.
+- Show only the review questions kept in the confirmed review plan, numbered as there.
+- "How we got here" in words never adds reasons of your own: what the plan and log do not
+  say is "not recorded"; what you inferred says "inferred by the tour".
